@@ -1,15 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        O app não pede acesso à internet e não tem servidor próprio.
-        As permissões abaixo servem só para avisar o fim do descanso.
+        O app não tem servidor próprio. A internet serve só para perguntar ao GitHub se há versão nova.
+        As permissões abaixo servem só para avisar o fim do descanso e os lembretes do calendário,
+        inclusive depois de o aparelho ser reiniciado.
         As rotinas e o histórico entram no backup do Android (conta Google do aparelho), quando ele está ligado,
         para voltarem depois de reinstalar o app ou trocar de celular.
     -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <application
         android:label="Meu Treino"
@@ -50,5 +53,13 @@
         </activity>
 
         <receiver android:name=".RestAlarmReceiver" android:exported="false"/>
+        <receiver android:name=".ReminderReceiver" android:exported="false"/>
+        <!-- exported porque quem envia o aviso de aparelho ligado é o próprio sistema -->
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

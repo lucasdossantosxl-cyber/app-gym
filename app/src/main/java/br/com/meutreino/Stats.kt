@@ -9,6 +9,7 @@ data class RoutineItem(val routine: Routine, val exercises: List<Exercise>)
 data class Session(val workout: Workout, val entries: List<Entry>) {
     val volume: BigDecimal = entries.fold(BigDecimal.ZERO) { sum, entry -> sum + entry.volume() }
     val setCount: Int = entries.sumOf { it.sets.size }
+    val reps: Int = entries.sumOf { it.reps() }
     private val cardioSets = entries.filter { it.exercise.cardio }.flatMap { it.sets }
     val cardioMinutes: Double = cardioSets.sumOf { it.first.decimal()?.toDouble() ?: 0.0 }
     val cardioDistance: Double = cardioSets.sumOf { it.second.decimal()?.toDouble() ?: 0.0 }

@@ -26,8 +26,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // No GitHub Actions cada publicação recebe um código maior, para instalar por cima da anterior.
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 4
-        versionName = "2.1"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 5
+        versionName = "2.2"
     }
     signingConfigs {
         val store = secret("MEUTREINO_KEYSTORE")
@@ -73,6 +73,8 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+    // Verificação diária de versão nova em segundo plano.
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // Extrai o texto de PDFs no próprio aparelho para importar fichas de treino.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 

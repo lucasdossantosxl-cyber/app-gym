@@ -25,7 +25,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Icon
@@ -63,9 +67,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this)[TrainingModel::class.java]
-        if (savedInstanceState == null) receive(intent)
+        if (savedInstanceState == null) receive(intent) else model.introDone = true
         setContent {
-            MaterialTheme(colorScheme = AppColors) {
+            val light = model.themeMode == ThemeMode.Light
+            // os ícones das barras do sistema acompanham o tema: claros no escuro, escuros no claro
+            LaunchedEffect(light) {
+                val style = if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
+                enableEdgeToEdge(style, style)
+            }
+            MaterialTheme(colorScheme = remember(model.themeMode, model.accent) { appColors(model.themeMode, model.accent) }) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { TrainingApp(model) }
             }
         }
@@ -89,6 +99,8 @@ class MainActivity : ComponentActivity() {
 
     /** Arquivo ou texto enviado por "Abrir com" ou "Compartilhar" de outro app. */
     private fun receive(intent: Intent?) {
+        // quem chega com um arquivo vai direto para a importação, sem a abertura
+        if (intent?.action == Intent.ACTION_VIEW || intent?.action == Intent.ACTION_SEND) model.introDone = true
         when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" }?.let(model::importFile)
             Intent.ACTION_SEND -> {
@@ -148,17 +160,24 @@ private fun TrainingApp(model: TrainingModel) {
     val active = model.activeWorkout
 
     Box(Modifier.fillMaxSize()) {
+        val editor = model.exerciseDraft
         when {
+            editor != null -> ExerciseEditor(model, editor)
             importing != null -> ImportScreen(model, importing, onPickFile = { pickPlan.launch(planTypes) })
             routine != null -> RoutineScreen(model, routine, sessions)
             record != null -> WorkoutScreen(model, record, live = false, sessions = sessions)
             active != null && model.workoutOpen -> WorkoutScreen(model, active, live = true, sessions = sessions)
+            model.page == Page.Measures -> MeasuresScreen(model)
+            model.page == Page.Calendar -> CalendarScreen(model, sessions)
+            model.page == Page.Privacy -> PrivacyScreen(model, onExport = { saveBackup.launch("meu-treino-backup-${LocalDate.now()}.json") })
             else -> Tabs(model, routines, sessions, active,
                 onPickPlan = { pickPlan.launch(planTypes) },
                 onExport = { saveBackup.launch("meu-treino-backup-${LocalDate.now()}.json") },
                 onRestore = { pickBackup.launch(backupTypes) })
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+        if (model.guideOpen) GuideScreen(onClose = { model.closeGuide() })
+        if (!model.introDone) IntroOverlay(onDone = { model.introDone = true })
     }
 }
 
@@ -183,6 +202,8 @@ private fun Tabs(
                         icon = { Icon(Icons.Filled.Timer, null) }, label = { Text("Cronômetro") })
                     NavigationBarItem(selected = model.tab == Tab.Library, onClick = { model.tab = Tab.Library },
                         icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, label = { Text("Exercícios") })
+                    NavigationBarItem(selected = model.tab == Tab.Profile, onClick = { model.tab = Tab.Profile },
+                        icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Perfil") })
                 }
             }
         }
@@ -191,9 +212,16 @@ private fun Tabs(
             Tab.Train -> HomeScreen(model, routines, sessions, onPickPlan, onExport, onRestore, Modifier.padding(padding))
             Tab.History -> HistoryScreen(model, sessions, Modifier.padding(padding))
             Tab.Stopwatch -> StopwatchScreen(model, Modifier.padding(padding))
+            Tab.Profile -> ProfileScreen(model, sessions, onExport, onRestore, Modifier.padding(padding))
             Tab.Library -> Column(Modifier.padding(padding).fillMaxSize()) {
-                Text("Exercícios", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp))
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Exercícios", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    FilledTonalButton(onClick = { model.editExercise() }) {
+                        Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                        Text("Novo", Modifier.padding(start = 6.dp))
+                    }
+                }
                 val custom = remember(sessions) { sessions.customExercises() }
                 ExerciseList(model.catalog, custom, selected = null, onToggle = {}, onInfo = { info = it },
                     modifier = Modifier.weight(1f))
@@ -204,7 +232,7 @@ private fun Tabs(
         val stats = remember(sessions, exercise.key()) {
             sessions.exerciseStats().firstOrNull { it.cardio == exercise.cardio && it.key.endsWith(":" + exercise.key()) }
         }
-        ExerciseSheet(exercise, model.catalog, stats, onDismiss = { info = null })
+        ExerciseSheet(exercise, model.catalog, stats, onDismiss = { info = null }, onEdit = { model.editExercise(it) })
     }
 }
 

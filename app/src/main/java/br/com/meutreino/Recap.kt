@@ -18,6 +18,7 @@ data class Recap(
     val seconds: Long = 0,
     val volume: Double = 0.0,
     val sets: Int = 0,
+    val reps: Int = 0,
     val cardioSessions: Int = 0,
     val cardioMinutes: Double = 0.0,
     val cardioDistance: Double = 0.0,
@@ -102,6 +103,7 @@ fun List<Session>.recap(from: LocalDate, to: LocalDate, previousFrom: LocalDate,
         seconds = current.sumOf { it.workout.duration },
         volume = current.sumOf { it.volume.toDouble() },
         sets = current.sumOf { it.setCount },
+        reps = current.sumOf { it.reps },
         cardioSessions = current.count { it.cardioMinutes > 0 },
         cardioMinutes = current.sumOf { it.cardioMinutes },
         cardioDistance = current.sumOf { it.cardioDistance },
@@ -140,3 +142,49 @@ fun Recap.shareText(title: String): String = buildString {
     topExercises.firstOrNull()?.let { append("Exercício mais feito: ").append(it.name).append('\n') }
     if (records.isNotEmpty()) append("Recordes de carga: ").append(records.size).append('\n')
 }.trim()
+
+/** Períodos do painel de estatísticas. [days] nulo significa todo o histórico. */
+enum class StatsPeriod(val label: String, val days: Long?) {
+    Month("30 dias", 30), Quarter("3 meses", 91), Half("6 meses", 182), Year("1 ano", 365), All("Tudo", null);
+
+    /** Primeiro dia do período que termina em [today]. Em "Tudo", o dia do treino mais antigo. */
+    fun from(today: LocalDate, oldest: LocalDate?): LocalDate = days?.let { today.minusDays(it - 1) } ?: (oldest ?: today)
+}
+
+enum class StatsMetric(val label: String, val unit: String) {
+    Workouts("Treinos", ""), Duration("Duração", "min"), Volume("Volume", "kg"), Reps("Repetições", "")
+}
+
+/** Uma barra do gráfico: uma semana ou um mês. */
+data class StatsBucket(val start: LocalDate, val label: String, val workouts: Int, val seconds: Long, val volume: Double, val reps: Int) {
+    fun value(metric: StatsMetric): Double = when (metric) {
+        StatsMetric.Workouts -> workouts.toDouble()
+        StatsMetric.Duration -> seconds / 60.0
+        StatsMetric.Volume -> volume
+        StatsMetric.Reps -> reps.toDouble()
+    }
+}
+
+/**
+ * Divide o período em semanas (até cerca de quatro meses) ou em meses, incluindo os intervalos sem treino,
+ * para o gráfico mostrar os buracos.
+ */
+fun List<Session>.buckets(from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<StatsBucket> {
+    val monthly = java.time.temporal.ChronoUnit.DAYS.between(from, to) > 125
+    fun start(day: LocalDate): LocalDate = if (monthly) day.withDayOfMonth(1)
+        else day.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val grouped = filter { session ->
+        val day = Instant.ofEpochMilli(session.workout.date).atZone(zone).toLocalDate()
+        !day.isBefore(from) && day.isBefore(to)
+    }.groupBy { start(Instant.ofEpochMilli(it.workout.date).atZone(zone).toLocalDate()) }
+    val result = ArrayList<StatsBucket>()
+    var cursor = start(from)
+    while (cursor.isBefore(to) && result.size < 240) {
+        val list = grouped[cursor].orEmpty()
+        val label = if (monthly) "%02d/%02d".format(cursor.monthValue, cursor.year % 100) else "%02d/%02d".format(cursor.dayOfMonth, cursor.monthValue)
+        result += StatsBucket(cursor, label, list.size, list.sumOf { it.workout.duration },
+            list.sumOf { it.volume.toDouble() }, list.sumOf { it.reps })
+        cursor = if (monthly) cursor.plusMonths(1) else cursor.plusWeeks(1)
+    }
+    return result
+}

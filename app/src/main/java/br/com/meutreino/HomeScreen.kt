@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -29,14 +30,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ fun HomeScreen(
     var pasting by remember { mutableStateOf(false) }
     var resting by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
+    var coach by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<RoutineItem?>(null) }
     val lastUse = remember(sessions) {
         sessions.filter { it.workout.routineId != null }.groupBy { it.workout.routineId }
@@ -79,6 +81,21 @@ fun HomeScreen(
                             onClick = { menu = false; resting = true })
                         HorizontalDivider()
                         DropdownMenuItem(text = { Text("Backup e atualização") }, onClick = { menu = false; settings = true })
+                    }
+                }
+            }
+        }
+        if (model.updateAvailable != null) item(key = "atualizacao") {
+            val context = LocalContext.current
+            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Nova versão disponível", style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.SemiBold)
+                    Text("Ela instala por cima desta, sem apagar rotinas nem histórico.",
+                        color = MaterialTheme.colorScheme.onTertiaryContainer, style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { openLink(context, Updates.APK) }) { Text("Baixar") }
+                        TextButton(onClick = { model.dismissUpdate() }) { Text("Agora não") }
                     }
                 }
             }
@@ -108,6 +125,13 @@ fun HomeScreen(
                         DropdownMenuItem(text = { Text("Colar texto") }, onClick = { importMenu = false; pasting = true })
                     }
                 }
+            }
+        }
+        item(key = "sugerir") {
+            FilledTonalButton(onClick = { coach = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Sugerir rotina para mim")
             }
         }
         item(key = "rotinas") {
@@ -169,6 +193,7 @@ fun HomeScreen(
 
     if (settings) BackupSheet(model, onExport = { settings = false; onExport() }, onRestore = { settings = false; onRestore() },
         onDismiss = { settings = false })
+    if (coach) CoachSheet(model, onDismiss = { coach = false })
     if (pasting) PasteDialog(onImport = { pasting = false; model.importText(it) }, onDismiss = { pasting = false })
     if (resting) RestPicker("Descanso padrão", model.defaultRest, "Salvar", onConfirm = model::changeDefaultRest,
         onDismiss = { resting = false })
@@ -182,7 +207,7 @@ private const val RELEASES = "https://github.com/lucasdossantosxl-cyber/app-gym/
 
 /** Cópia automática, backup manual e atualização do app. */
 @Composable
-private fun BackupSheet(model: TrainingModel, onExport: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit) {
+fun BackupSheet(model: TrainingModel, onExport: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val version = remember {
@@ -220,11 +245,21 @@ private fun BackupSheet(model: TrainingModel, onExport: () -> Unit, onRestore: (
             Text("Atualização", style = MaterialTheme.typography.titleMedium)
             Text("Você está na versão $version. As versões novas instalam por cima desta, sem apagar rotinas nem histórico.",
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            FilledTonalButton(onClick = {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Avisar quando sair versão nova", style = MaterialTheme.typography.titleMedium)
+                    Text("O app consulta a página do projeto no GitHub uma vez por dia e mostra uma notificação. Nenhum dado seu é enviado.",
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-            }) { Text("Ver a versão mais recente") }
+                Switch(checked = model.updateAlerts, onCheckedChange = model::changeUpdateAlerts)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = { model.checkUpdate() }, modifier = Modifier.weight(1f)) { Text("Procurar agora") }
+                FilledTonalButton(onClick = { openLink(context, if (model.updateAvailable != null) Updates.APK else RELEASES) },
+                    modifier = Modifier.weight(1f)) { Text(if (model.updateAvailable != null) "Baixar" else "Ver no GitHub") }
+            }
+            if (model.updateStatus.isNotEmpty()) Text(model.updateStatus, style = MaterialTheme.typography.bodyMedium,
+                color = if (model.updateAvailable != null) colors.tertiary else colors.onSurfaceVariant)
         }
     }
 }

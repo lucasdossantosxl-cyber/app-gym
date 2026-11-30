@@ -52,6 +52,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Tema padrão: escuro com destaque verde. Os outros temas ficam em Theme.kt. */
 val AppColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFA8F5BC),
     onPrimary = Color(0xFF0B2E1B),
@@ -104,19 +105,23 @@ private val photos = LruCache<String, ImageBitmap>(120)
 @Composable
 fun ExercisePhoto(ref: String, name: String, modifier: Modifier = Modifier, frame: Int = 0, thumb: Boolean = true) {
     val context = LocalContext.current
+    // foto escolhida pelo usuário tem prioridade sobre a da biblioteca embutida
+    val path = Photos.files[ref].orEmpty()
     val file = Photos.byRef[ref].orEmpty()
-    val key = "$file/$frame/$thumb"
-    var bitmap by remember(key) { mutableStateOf(if (file.isEmpty()) null else photos.get(key)) }
-    if (bitmap == null && file.isNotEmpty()) {
+    val key = if (path.isNotEmpty()) "$path/$thumb" else "$file/$frame/$thumb"
+    val known = path.isNotEmpty() || file.isNotEmpty()
+    var bitmap by remember(key) { mutableStateOf(if (known) photos.get(key) else null) }
+    if (bitmap == null && known) {
         LaunchedEffect(key) {
             bitmap = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.assets.open("ex/${file}_$frame.jpg").use { stream ->
-                        BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply {
-                            inSampleSize = if (thumb) 2 else 1
-                            inPreferredConfig = Bitmap.Config.RGB_565
-                        })
-                    }?.asImageBitmap()
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = if (thumb) 2 else 1
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                    (if (path.isNotEmpty()) BitmapFactory.decodeFile(path, options)
+                    else context.assets.open("ex/${file}_$frame.jpg").use { BitmapFactory.decodeStream(it, null, options) })
+                        ?.asImageBitmap()
                 }.getOrNull()
             }?.also { photos.put(key, it) }
         }
@@ -205,3 +210,44 @@ fun <T> List<T>.replacing(index: Int, value: T): List<T> = toMutableList().apply
 fun <T> List<T>.removing(index: Int): List<T> = toMutableList().apply { removeAt(index) }
 fun <T> List<T>.moving(from: Int, to: Int): List<T> =
     if (to !in indices || from !in indices) this else toMutableList().apply { add(to, removeAt(from)) }
+
+/** Abre um endereço no navegador ou no app que souber lidar com ele. */
+fun openLink(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** Escolhe um dia no calendário do sistema de design. */
+@Composable
+fun DateDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * 86_400_000L)
+    androidx.compose.material3.DatePickerDialog(onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L))) }
+                onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }) {
+        androidx.compose.material3.DatePicker(state = state)
+    }
+}
+
+private val longDate = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", PtBr)
+
+/** "30 de novembro de 2026". */
+fun LocalDate.longLabel(): String = longDate.format(this)
+
+/** Mostra uma imagem guardada na área do app (foto de perfil ou de um exercício criado pelo usuário). */
+@Composable
+fun FilePhoto(path: String, modifier: Modifier = Modifier) {
+    var bitmap by remember(path) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path) {
+        bitmap = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+    }
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    }
+}
