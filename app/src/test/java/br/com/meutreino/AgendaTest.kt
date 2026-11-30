@@ -55,4 +55,44 @@ class AgendaTest {
         assertNull(Updates.versionCode("android-9-1/../x"))
         assertNull(Updates.versionCode(""))
     }
+
+    @Test
+    fun cloudBackupSurvivesPackingInParts() {
+        // texto que não comprime bem, para o backup passar do tamanho de uma parte
+        val random = java.util.Random(7)
+        val json = buildString { repeat(900_000) { append(('a' + random.nextInt(26))) } } + "ação ✓"
+        val parts = CloudCodec.pack(json)
+        assertTrue(parts.size > 1)
+        assertTrue(parts.all { it.length <= CloudCodec.PART })
+        assertEquals(json, CloudCodec.unpack(parts))
+        assertEquals("{}", CloudCodec.unpack(CloudCodec.pack("{}")))
+        assertEquals(64, CloudCodec.mark(json).length)
+        assertEquals(CloudCodec.mark("a"), CloudCodec.mark("a"))
+        assertFalse(CloudCodec.mark("a") == CloudCodec.mark("b"))
+    }
+
+    @Test(expected = Exception::class)
+    fun corruptedCloudBackupIsRejected() {
+        CloudCodec.unpack(listOf("isto não é um backup"))
+    }
+
+    @Test
+    fun publicProfileShowsOnlyGeneralNumbers() {
+        var id = 1L
+        fun session(date: String, minutes: Long) = Entry(Exercise(name = "Supino"), listOf(SetEntry("50", "10"))).let { entry ->
+            Session(Workout(id++, null, "Treino", LocalDateTime.parse(date + "T18:00").toInstant(zone).toEpochMilli(),
+                listOf(entry).encodeEntries(), minutes * 60), listOf(entry))
+        }
+        val sessions = listOf(session("2026-11-27", 60), session("2026-11-18", 30), session("2026-11-10", 45), session("2026-09-01", 50))
+        val today = LocalDate.of(2026, 11, 30)
+        val stats = sessions.publicStats(today, zone)
+        assertEquals(4, stats.workouts)
+        assertEquals(185L * 60, stats.seconds)
+        assertEquals(2000.0, stats.volume, 0.001)
+        assertEquals(3, stats.recent)
+        // semana atual sem treino: a sequência conta as três semanas anteriores
+        assertEquals(3, stats.streak)
+        assertEquals(sessions.first().workout.date, stats.lastWorkout)
+        assertEquals(PublicStats(), emptyList<Session>().publicStats(today, zone))
+    }
 }

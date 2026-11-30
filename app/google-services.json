@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "793344329000",
+    "project_id": "app-my-gym-70154",
+    "storage_bucket": "app-my-gym-70154.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:793344329000:android:f74af12aed86c00ad03c1d",
+        "android_client_info": {
+          "package_name": "br.com.meutreino"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbqxk1Y_wrwV1CucejncWvXPAfKB6nlAk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

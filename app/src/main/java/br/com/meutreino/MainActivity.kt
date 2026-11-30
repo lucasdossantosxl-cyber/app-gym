@@ -167,6 +167,8 @@ private fun TrainingApp(model: TrainingModel) {
             routine != null -> RoutineScreen(model, routine, sessions)
             record != null -> WorkoutScreen(model, record, live = false, sessions = sessions)
             active != null && model.workoutOpen -> WorkoutScreen(model, active, live = true, sessions = sessions)
+            model.page == Page.Account -> AccountScreen(model)
+            model.page == Page.People -> PeopleScreen(model)
             model.page == Page.Measures -> MeasuresScreen(model)
             model.page == Page.Calendar -> CalendarScreen(model, sessions)
             model.page == Page.Privacy -> PrivacyScreen(model, onExport = { saveBackup.launch("meu-treino-backup-${LocalDate.now()}.json") })

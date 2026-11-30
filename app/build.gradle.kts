@@ -5,6 +5,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    // Lê app/google-services.json e gera a configuração do Firebase (login e nuvem).
+    id("com.google.gms.google-services")
 }
 
 // A chave de assinatura vem de variáveis de ambiente (GitHub Actions) ou de keystore.properties,
@@ -26,8 +28,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // No GitHub Actions cada publicação recebe um código maior, para instalar por cima da anterior.
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 5
-        versionName = "2.2"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 6
+        versionName = "2.3"
     }
     signingConfigs {
         val store = secret("MEUTREINO_KEYSTORE")
@@ -41,14 +43,23 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Com -PfirebaseEmulator=true, o build de teste fala com o emulador local do Firebase
+            // (firebase emulators:start), e não com o projeto real.
+            buildConfigField("boolean", "FIREBASE_EMULATOR", (project.findProperty("firebaseEmulator") == "true").toString())
+        }
         release {
+            buildConfigField("boolean", "FIREBASE_EMULATOR", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -73,6 +84,10 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+    // Login por e-mail e cópia dos dados na nuvem.
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
     // Verificação diária de versão nova em segundo plano.
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // Extrai o texto de PDFs no próprio aparelho para importar fichas de treino.
