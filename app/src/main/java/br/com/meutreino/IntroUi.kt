@@ -97,7 +97,8 @@ private val GUIDE = listOf(
         "O app sugere quando subir a carga e guarda histórico, gráficos, retrospectiva do mês, medidas do corpo e um " +
             "painel de estatísticas no seu perfil."),
     GuidePage(Icons.Filled.CloudDone, "Seus dados ficam com você",
-        "Tudo fica no aparelho, com cópia automática em Downloads e no backup do Android. Atualizar o app não apaga nada.")
+        "Tudo fica no aparelho, com cópia automática em Downloads. Se quiser, crie uma conta no Perfil para guardar também " +
+            "na nuvem e seguir outras pessoas. Atualizar o app não apaga nada.")
 )
 
 /** Guia de introdução em quatro telas. Aparece sozinho na primeira abertura e fica disponível no perfil. */

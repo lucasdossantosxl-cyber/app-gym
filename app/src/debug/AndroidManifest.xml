@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Só no build de teste: o emulador local do Firebase atende em http://10.0.2.2, sem TLS. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

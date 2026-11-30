@@ -27,7 +27,8 @@ object Backup {
 
     fun encode(routines: List<Routine>, workouts: List<Workout>): String = encode(Data(routines, workouts))
 
-    fun encode(data: Data): String = with(data) { JSONObject()
+    /** Com [pretty] falso o arquivo sai sem quebras de linha, menor para enviar à nuvem. */
+    fun encode(data: Data, pretty: Boolean = true): String = with(data) { JSONObject()
         .put("app", APP).put("version", 2)
         .put("routines", JSONArray(routines.map {
             JSONObject().put("id", it.id).put("name", it.name).put("exercises", JSONArray(it.exercises))
@@ -49,7 +50,7 @@ object Backup {
                 .put("video", it.video.takeIf { link -> link.startsWith("http", true) }.orEmpty())
         }))
         .apply { if (profile.isNotBlank()) put("profile", JSONObject(profile)) }
-        .toString(1) }
+        .let { if (pretty) it.toString(1) else it.toString() } }
 
     /** Lê e valida um backup. Lança exceção quando o arquivo não é um backup do Meu Treino. */
     fun decode(text: String): Data {

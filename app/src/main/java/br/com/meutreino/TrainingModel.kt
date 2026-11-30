@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 enum class Tab { Train, History, Stopwatch, Library, Profile }
 
 /** Telas abertas a partir do perfil. */
-enum class Page { Measures, Calendar, Privacy }
+enum class Page { Measures, Calendar, Privacy, Account, People }
 
 /** O que será gravado ao concluir o treino em andamento. */
 data class FinishPreview(val entries: List<Entry>, val sets: Int, val dropped: Int, val seconds: Long)
@@ -84,6 +84,13 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     var updateStatus by mutableStateOf("")
         private set
     var page by mutableStateOf<Page?>(null)
+    /** Conta na nuvem: login, sincronização e perfil público. */
+    val online = Online(application, viewModelScope, prefs,
+        snapshot = { fullBackup(pretty = false) },
+        merge = { json -> restoreBackup(json) },
+        person = { profile }, sessions = { sessions.value },
+        version = runCatching { application.packageManager.getPackageInfo(application.packageName, 0).versionName }.getOrNull().orEmpty(),
+        say = { message = it })
     /** Posição da lista do perfil, para voltar ao mesmo ponto depois de abrir medidas ou calendário. */
     val profileList = androidx.compose.foundation.lazy.LazyListState()
     /** Exercício do usuário em edição (novo, criado por ele ou ajustes em um da biblioteca). */
@@ -161,10 +168,9 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                 enabled to Backup.Data(routines.sortedBy { it.id }, workouts.sortedWith(compareBy({ it.date }, { it.id })),
                     extra.measures, extra.events, extra.exercises, extra.profile)
             }.collectLatest { (enabled, data) ->
-                if (!enabled || !AutoBackup.supported) return@collectLatest
                 if (data.routines.isEmpty() && data.workouts.isEmpty() && data.measures.isEmpty()) return@collectLatest
                 delay(1500)
-                withContext(Dispatchers.IO) {
+                if (enabled && AutoBackup.supported) withContext(Dispatchers.IO) {
                     val json = Backup.encode(data)
                     val mark = json.hashCode().toString() + ":" + json.length
                     if (mark == prefs.getString("backupMark", null)) return@withContext
@@ -173,6 +179,9 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                     prefs.edit().putString("backupUri", saved).putString("backupMark", mark).putLong("lastBackup", now).apply()
                     lastBackup = now
                 }
+                // a nuvem recebe a alteração um pouco depois, para juntar edições seguidas em um envio só
+                delay(2500)
+                online.changed()
             }
         }
     }
@@ -493,8 +502,8 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun fullBackup(): String = Backup.encode(Backup.Data(dao.allRoutines(), dao.allWorkouts(),
-        dao.allMeasures(), dao.allEvents(), dao.allUserExercises(), if (profile.empty) "" else profile.encode()))
+    private suspend fun fullBackup(pretty: Boolean = true): String = Backup.encode(Backup.Data(dao.allRoutines(), dao.allWorkouts(),
+        dao.allMeasures(), dao.allEvents(), dao.allUserExercises(), if (profile.empty) "" else profile.encode()), pretty)
 
     private suspend fun restoreBackup(text: String): String = try {
         val data = Backup.decode(text)
@@ -544,7 +553,10 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                 if (uri == null) Media.profilePhoto(app).delete().let { true }
                 else Media.save(app, uri, "perfil", 512) != null
             }
-            if (saved) photoVersion++ else message = "Não foi possível abrir a foto."
+            if (saved) {
+                photoVersion++
+                online.changed()
+            } else message = "Não foi possível abrir a foto."
         }
     }
 
@@ -689,6 +701,8 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     fun wipeEverything() {
         if (busy) return
         busy = true
+        // sai da conta antes: sem isso, a próxima sincronização enviaria o aparelho vazio por cima da cópia da nuvem
+        if (online.signedIn) online.signOut(quiet = true)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {

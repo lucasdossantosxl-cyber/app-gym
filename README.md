@@ -1,6 +1,6 @@
 # Meu Treino
 
-Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo dispensa conta e usa a internet só para avisar quando sai uma versão nova. As rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem.
+Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona sem conta: as rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem. Quem quiser pode criar uma conta para guardar os dados na nuvem e seguir outras pessoas.
 
 | Treinar | Treino em andamento | Importar ficha | Evolução | Resumo |
 |---|---|---|---|---|
@@ -13,6 +13,10 @@ Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo di
 | Abertura | Perfil e estatísticas | Medidas e peso | Calendário |
 |---|---|---|---|
 | ![Abertura com o logo sobre preto](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
+
+| Criar conta | Perfil de outra pessoa |
+|---|---|
+| ![Criação de conta com o aviso de privacidade](docs/tela-conta.jpg) | ![Perfil público com o botão de seguir](docs/tela-pessoa.jpg) |
 
 ## Baixar e instalar
 
@@ -34,7 +38,7 @@ Todo APK instalado fora da Play Store passa pelo Google Play Protect. O que cada
 - **"O Play Protect não conhece este app" / "Verificação recomendada"** aparece para qualquer app que o Google ainda não viu. Nenhuma mudança no código remove esse aviso. Toque em **Verificar app** e instale em seguida.
 - **Registro de desenvolvedor.** O Google passou a exigir que apps sejam registrados por um desenvolvedor verificado. No Brasil a regra já vale para lojas de apps e, segundo o Google, chega às instalações diretas em 2027. Para o aviso de desenvolvedor não verificado não aparecer, registre o pacote `br.com.meutreino` e a impressão digital da chave (arquivo `signing-cert.sha256`) no [Android Developer Console](https://android.google.com/developerconsole). Há uma conta gratuita de distribuição limitada para uso pessoal.
 
-O APK publicado não é depurável, tem o código reduzido pelo R8, usa assinatura v2 e v3 com chave estável e declara apenas as permissões de notificação, vibração, alarme exato e aviso de aparelho ligado, usadas para avisar o fim do descanso e os lembretes do calendário, além das permissões de internet e de tarefas em segundo plano, usadas só para procurar versão nova. Ele não pede acesso ao armazenamento.
+O APK publicado não é depurável, tem o código reduzido pelo R8, usa assinatura v2 e v3 com chave estável e declara apenas as permissões de notificação, vibração, alarme exato e aviso de aparelho ligado, usadas para avisar o fim do descanso e os lembretes do calendário, além das permissões de internet e de tarefas em segundo plano, usadas para procurar versão nova e, para quem cria conta, para o login e a cópia na nuvem. Ele não pede acesso ao armazenamento.
 
 ## Primeira abertura
 
@@ -141,13 +145,25 @@ Em **Perfil > Calendário e lembretes**, os dias treinados aparecem preenchidos 
 
 ### Privacidade
 
-**Perfil > Privacidade** explica o que o app guarda e onde, permite desligar a cópia automática e tem o botão **Apagar todos os dados deste aparelho**. O app não tem servidor: nada do que você registra é enviado a alguém. A única conexão que ele faz é a consulta de versão nova ao GitHub.
+**Perfil > Privacidade** explica o que o app guarda e onde, permite desligar a cópia automática e tem o botão **Apagar todos os dados deste aparelho**. Sem conta, nada do que você registra é enviado a alguém: a única conexão é a consulta de versão nova ao GitHub. Com conta, vale o [Aviso de Privacidade](PRIVACY.md).
 
 Para mandar uma ideia ou relatar um problema, **Perfil > Enviar ideia ou problema** abre a página do projeto no GitHub.
 
+## Conta, nuvem e pessoas
+
+Criar conta é opcional. Em **Perfil > Entrar ou criar conta**, informe nome, e-mail e senha e aceite o [Aviso de Privacidade](PRIVACY.md). O login e o banco são do Firebase, do Google.
+
+- **Backup na nuvem.** Com a conta, uma cópia das rotinas, treinos, medidas, calendário, exercícios criados e perfil é enviada a cada alteração. Ao entrar em outro aparelho ou depois de reinstalar, os dados voltam e são juntados ao que já existe, sem duplicar. Fotos de exercícios criados por você não vão para a nuvem.
+- **Confirmação de e-mail.** O app envia um link para o seu e-mail. O backup funciona antes da confirmação; o perfil público, seguir pessoas e enviar ideias pelo app só depois.
+- **Perfil público.** Depois da confirmação, o perfil fica público por padrão para quem tem conta no app: nome, foto, frase, total de treinos, tempo e carga somados, treinos nos últimos 30 dias, semanas seguidas e data do último treino. Peso, medidas, cargas por exercício e anotações nunca aparecem. Em **Conta**, o interruptor **Perfil público** tira o perfil do ar na hora.
+- **Pessoas.** Em **Perfil > Pessoas**, busque perfis pelo nome, veja os números de cada um e toque em **Seguir**. As abas **Seguindo** e **Seguidores** mostram as suas listas.
+- **Sair e excluir.** **Sair da conta** mantém os dados no aparelho e na nuvem. **Excluir conta** pede a senha e apaga o backup, o perfil público, as listas e a conta. Os dados do aparelho continuam nele.
+
+Com dois aparelhos na mesma conta, o que foi registrado em cada um é somado. Um treino apagado em um aparelho pode voltar se ainda existir no outro.
+
 ## Backup: como não perder os dados
 
-O app não tem login nem servidor próprio. Três mecanismos protegem as rotinas e o histórico:
+Além da conta opcional, três mecanismos protegem as rotinas e o histórico de quem não quer conta:
 
 1. **Atualizar por cima.** Instalar uma versão nova sobre a anterior mantém tudo.
 2. **Cópia automática em Downloads.** A cada alteração, o app grava `meu-treino-backup.json` em **Downloads/MeuTreino** (Android 10 ou mais novo). O arquivo fica fora da área do app e continua lá depois de desinstalar. Para desligar, use **⋮ > Backup e atualização**.
@@ -171,7 +187,7 @@ Use JDK 17 e o Android SDK configurado em `ANDROID_HOME` ou em `local.properties
 ./gradlew :app:assembleDebug
 ```
 
-Os testes rodam na JVM, sem aparelho: progressão de carga, leitura de fichas, descanso, cronômetro, retrospectiva, estatísticas por período, medidas, lembretes, sugestão de rotinas, exportação, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
+Os testes rodam na JVM, sem aparelho: empacotamento do backup para a nuvem, números do perfil público, progressão de carga, leitura de fichas, descanso, cronômetro, retrospectiva, estatísticas por período, medidas, lembretes, sugestão de rotinas, exportação, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
 
 ### Assinatura e publicação
 
@@ -186,6 +202,32 @@ sh tools/criar-chave.sh --github
 O script gera a chave em `~/.meutreino/`, fora do Git, grava `keystore.properties` para builds locais, registra a impressão digital em `signing-cert.sha256` e envia os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD` com o GitHub CLI. Sem `--github`, ele mostra os comandos para você gravar os secrets. Faça commit de `signing-cert.sha256`: a automação recusa publicar um APK assinado com outra chave.
 
 Guarde uma cópia da chave e da senha em um gerenciador de senhas. Sem elas, as próximas versões não instalam por cima das anteriores. Enquanto os secrets não existirem, a automação roda os testes e não publica nada.
+
+### Firebase (login e nuvem)
+
+A configuração do projeto está em `app/google-services.json`. Esse arquivo identifica o projeto e não dá acesso aos dados: quem protege os dados são as regras em [`firestore.rules`](firestore.rules).
+
+No [console do Firebase](https://console.firebase.google.com), o projeto precisa de:
+
+1. **Authentication > Método de login > E-mail/senha** ativado.
+2. **Firestore Database** criado em modo de produção.
+3. As regras de `firestore.rules` coladas em **Firestore Database > Regras** e publicadas. Sem isso, o banco recusa tudo ou fica aberto, conforme o modo escolhido na criação.
+
+Para testar sem tocar no projeto real, use o emulador local (Node.js, `npm install -g firebase-tools` e um JDK):
+
+```sh
+firebase emulators:start --only auth,firestore --project demo-meutreino
+```
+
+```sh
+python3 tools/testar_regras.py
+```
+
+```sh
+./gradlew :app:installDebug -PfirebaseEmulator=true
+```
+
+O primeiro comando sobe login e banco falsos neste computador. O segundo confere as regras com contas de teste: dono lê e grava só o que é dele, ninguém age em nome de outra pessoa, perfil privado fica fechado. O terceiro instala no emulador do Android um build de teste que fala só com o emulador local.
 
 ### Biblioteca de exercícios
 

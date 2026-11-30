@@ -7,3 +7,7 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+# registros do emulador local do Firebase
+*-debug.log
+.firebase/
+__pycache__/

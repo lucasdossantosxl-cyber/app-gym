@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        O app não tem servidor próprio. A internet serve só para perguntar ao GitHub se há versão nova.
+        A internet serve para perguntar ao GitHub se há versão nova e, para quem cria conta, para o login e a
+        cópia dos dados no Firebase. Sem conta, nada do que o usuário registra sai do aparelho.
         As permissões abaixo servem só para avisar o fim do descanso e os lembretes do calendário,
         inclusive depois de o aparelho ser reiniciado.
         As rotinas e o histórico entram no backup do Android (conta Google do aparelho), quando ele está ligado,

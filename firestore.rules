@@ -1,0 +1,88 @@
+rules_version = '2';
+
+// Regras de acesso do banco do Meu Treino. Cole este arquivo em
+// Firebase Console > Firestore Database > Regras, ou publique com "firebase deploy --only firestore:rules".
+// O teste automático destas regras é tools/testar_regras.py.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    // Publicar perfil, seguir e enviar ideias exigem e-mail confirmado, para dificultar contas falsas.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // O perfil público só existe enquanto a pessoa o mantém público.
+    function isPublic(uid) { return exists(/databases/$(database)/documents/profiles/$(uid)); }
+
+    // Dados privados: só o dono lê e grava. Ninguém lista os usuários.
+    match /users/{uid} {
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['chunks', 'mark', 'version', 'updatedAt', 'consentAt', 'consentVersion'])
+        && (!('chunks' in request.resource.data)
+            || (request.resource.data.chunks is int && request.resource.data.chunks >= 0 && request.resource.data.chunks <= 30))
+        && (!('mark' in request.resource.data)
+            || (request.resource.data.mark is string && request.resource.data.mark.size() <= 80))
+        && (!('version' in request.resource.data)
+            || (request.resource.data.version is string && request.resource.data.version.size() <= 20))
+        && (!('consentVersion' in request.resource.data)
+            || (request.resource.data.consentVersion is string && request.resource.data.consentVersion.size() <= 20));
+
+      // Backup do usuário, dividido em partes numeradas. O limite de partes impede que alguém encha o banco
+      // com contas falsas: 4 partes (cerca de 3 MB compactados) sem e-mail confirmado e 30 com ele.
+      match /backup/{part} {
+        allow get, list, delete: if owner(uid);
+        allow create, update: if owner(uid)
+          && part.matches('^[0-9]{1,2}$')
+          && int(part) < (verified() ? 30 : 4)
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 800000;
+      }
+    }
+
+    // Perfil público: quem está logado lê; só o dono, com e-mail confirmado, grava.
+    match /profiles/{uid} {
+      allow get, list: if signedIn();
+      allow delete: if owner(uid);
+      allow create, update: if owner(uid) && verified()
+        && request.resource.data.keys().hasOnly(['name', 'nameLower', 'bio', 'photo', 'stats', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'nameLower', 'bio', 'photo', 'stats', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+        && request.resource.data.nameLower is string && request.resource.data.nameLower.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 200
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 60000
+        && request.resource.data.stats is map
+        && request.resource.data.stats.keys().hasOnly(['workouts', 'seconds', 'volume', 'recent', 'streak', 'lastWorkout'])
+        && request.resource.data.updatedAt == request.time;
+
+      // Quem segue esta pessoa. Cada um só cria e apaga a própria entrada; o dono pode remover um seguidor.
+      match /followers/{follower} {
+        allow get, list: if owner(uid) || owner(follower) || (signedIn() && isPublic(uid));
+        allow create: if owner(follower) && follower != uid && verified() && isPublic(uid)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if owner(follower) || owner(uid);
+      }
+
+      // Quem esta pessoa segue. Só ela mexe na própria lista.
+      match /following/{target} {
+        allow get, list: if owner(uid) || (signedIn() && isPublic(uid));
+        allow create: if owner(uid) && target != uid && verified()
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if owner(uid);
+      }
+    }
+
+    // Ideias enviadas pelo app: só criar. A leitura é feita pelo desenvolvedor no console.
+    match /feedback/{id} {
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['uid', 'text', 'version', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.at == request.time;
+    }
+  }
+}

@@ -98,6 +98,7 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
     var exporting by remember { mutableStateOf(false) }
     var backup by remember { mutableStateOf(false) }
     var coach by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(StatsPeriod.Quarter) }
     var metric by rememberSaveable { mutableStateOf(StatsMetric.Workouts) }
     var picked by remember(period, metric) { mutableStateOf<Int?>(null) }
@@ -133,6 +134,28 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
             }
         }
 
+        if (model.online.available) item(key = "conta") {
+            val online = model.online
+            Panel {
+                if (!online.signedIn) {
+                    Text("Guarde seus treinos na nuvem", style = MaterialTheme.typography.titleMedium)
+                    Text("Com uma conta, seus dados voltam quando você reinstala o app ou troca de celular, e você pode seguir outras pessoas.",
+                        color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    Button(onClick = { model.page = Page.Account }, modifier = Modifier.padding(top = 10.dp)) { Text("Entrar ou criar conta") }
+                } else {
+                    Text(online.email.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(when {
+                        !online.verified -> "Confirme seu e-mail para publicar o perfil e seguir pessoas."
+                        else -> people(online.followers, "seguidor", "seguidores") + " · ${online.following} seguindo · perfil " +
+                            if (online.public) "público" else "privado"
+                    }, color = if (online.verified) colors.onSurfaceVariant else colors.tertiary, modifier = Modifier.padding(top = 2.dp))
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { model.page = Page.People }) { Text("Pessoas") }
+                        FilledTonalButton(onClick = { model.page = Page.Account }) { Text("Conta") }
+                    }
+                }
+            }
+        }
         item(key = "periodo") {
             Text("Estatísticas", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -221,7 +244,11 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
                 RowItem(Icons.Filled.CloudDone, "Backup e atualização", "Cópia automática, restauração e versão do app") { backup = true }
                 RowItem(Icons.Filled.Lock, "Privacidade", "O que o app guarda e como apagar") { model.page = Page.Privacy }
                 RowItem(Icons.AutoMirrored.Filled.HelpOutline, "Guia do app", "Rever a introdução") { model.openGuide() }
-                RowItem(Icons.Filled.Lightbulb, "Enviar ideia ou problema", "Abre a página do projeto no GitHub") { openLink(context, IDEAS) }
+                val direct = model.online.signedIn && model.online.verified
+                RowItem(Icons.Filled.Lightbulb, "Enviar ideia ou problema",
+                    if (direct) "Sua mensagem vai direto para o desenvolvedor" else "Abre a página do projeto no GitHub") {
+                    if (direct) feedback = true else openLink(context, IDEAS)
+                }
             }
         }
         item(key = "versao") {
@@ -230,6 +257,26 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
         }
     }
 
+    if (feedback) {
+        var text by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { if (!model.online.busy) feedback = false },
+            title = { Text("Enviar ideia ou problema") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = text, onValueChange = { text = it.take(2000) }, minLines = 4, maxLines = 8,
+                        placeholder = { Text("O que você gostaria de ver no app, ou o que não funcionou?") }, modifier = Modifier.fillMaxWidth())
+                    Text("A mensagem vai com a versão do app e fica ligada à sua conta, para o desenvolvedor poder responder.",
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    if (model.online.error.isNotEmpty()) Text(model.online.error, color = colors.error)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { model.online.sendFeedback(text) { feedback = false } }, enabled = !model.online.busy && text.isNotBlank()) {
+                    Text(if (model.online.busy) "Enviando…" else "Enviar")
+                }
+            },
+            dismissButton = { TextButton(onClick = { feedback = false }, enabled = !model.online.busy) { Text("Cancelar") } })
+    }
     if (editing) EditProfileSheet(model, onDismiss = { editing = false })
     if (theme) ThemeSheet(model, onDismiss = { theme = false })
     if (coach) CoachSheet(model, onDismiss = { coach = false })
@@ -454,6 +501,8 @@ fun CoachSheet(model: TrainingModel, onDismiss: () -> Unit) {
 fun PrivacyScreen(model: TrainingModel, onExport: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     var confirm by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf(false) }
+    if (notice) PrivacyNoticeSheet(onDismiss = { notice = false })
     BackHandler { model.page = null }
     Scaffold(topBar = {
         TopAppBar(title = { Text("Privacidade") },
@@ -469,10 +518,19 @@ fun PrivacyScreen(model: TrainingModel, onExport: () -> Unit) {
             }
             Panel {
                 Text("Onde isso fica", style = MaterialTheme.typography.titleMedium)
-                Text("Neste aparelho. O app não tem servidor e não envia seus dados para ninguém. Ele usa a internet só " +
-                    "para perguntar ao GitHub se há versão nova, e isso pode ser desligado em Backup e atualização. " +
+                Text("Neste aparelho. Sem conta, o app não envia seus dados para ninguém: ele usa a internet só para " +
+                    "perguntar ao GitHub se há versão nova, o que pode ser desligado em Backup e atualização. " +
                     "Abrir um vídeo ou a página de ideias abre outro app (YouTube ou navegador), que tem as regras dele.",
                     color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            }
+            Panel {
+                Text("Conta e nuvem", style = MaterialTheme.typography.titleMedium)
+                Text(if (model.online.signedIn) "Você tem uma conta. Uma cópia dos seus dados fica no Firebase, do Google, e só a " +
+                    "sua conta acessa. O perfil público mostra nome, foto, frase e números gerais, e pode ser desligado em Conta."
+                    else "Criar conta é opcional. Com ela, uma cópia dos seus dados vai para o Firebase, do Google, e um perfil " +
+                    "público com nome, foto, frase e números gerais fica visível para quem tem conta no app.",
+                    color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                TextButton(onClick = { notice = true }) { Text("Ler o Aviso de Privacidade") }
             }
             Panel {
                 Text("Cópias de segurança", style = MaterialTheme.typography.titleMedium)
@@ -493,7 +551,9 @@ fun PrivacyScreen(model: TrainingModel, onExport: () -> Unit) {
     }
     if (confirm) {
         Confirm("Apagar tudo?", "Rotinas, treinos, medidas, calendário, exercícios criados, perfil e fotos serão apagados deste " +
-            "aparelho. Não dá para desfazer. O arquivo em Downloads/MeuTreino e o backup na conta Google não são apagados por aqui.",
+            "aparelho. Não dá para desfazer. O arquivo em Downloads/MeuTreino, o backup na conta Google e a cópia na nuvem do app " +
+            "não são apagados por aqui. Se você tem conta, o app sai dela e a cópia na nuvem continua lá; para apagá-la, use " +
+            "Conta > Excluir conta antes.",
             confirm = "Apagar tudo", onConfirm = { confirm = false; model.wipeEverything() }, onDismiss = { confirm = false })
     }
 }
