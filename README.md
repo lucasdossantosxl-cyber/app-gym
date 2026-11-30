@@ -26,9 +26,21 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
 3. Abra **Meu Treino** pelo ícone na lista de apps.
 
-Da versão 2.0 em diante o app é assinado com uma chave de release própria, e cada versão nova instala por cima da anterior sem apagar rotinas nem histórico. Só quem ainda tem a versão 1.x (assinada com chave de debug) precisa desinstalar o app antigo uma vez.
+### Atualizar
 
-**Aviso de versão nova.** Uma vez por dia, e sempre que é aberto, o app consulta a página de publicações deste repositório no GitHub. Quando há versão nova, ele mostra uma notificação e uma faixa na aba Treinar com o botão **Baixar**. A consulta não envia nenhum dado seu. Para desligar ou procurar na hora, abra **⋮ > Backup e atualização**.
+O que acontece ao abrir o app depende da versão que está instalada:
+
+| Versão instalada | O app avisa que há versão nova? | Como atualizar |
+|---|---|---|
+| 2.2 ou mais nova | Sim. Mostra uma notificação e uma faixa na aba Treinar com o botão **Baixar**. | Toque em **Baixar** e instale por cima. Nada é apagado. |
+| 2.0 ou 2.1 | Não. Essas versões ainda não tinham o aviso. | Baixe pelo link acima, uma única vez, e instale por cima. Nada é apagado. |
+| 1.x | Não. | Desinstale o app antigo e instale o novo. Os registros da 1.x não são transferidos. |
+
+Para ver a versão instalada, abra **⋮ > Backup e atualização** na aba Treinar. Da 2.2 em diante ela também aparece no fim da aba Perfil.
+
+A partir da 2.2, o app consulta a página de publicações deste repositório no GitHub uma vez por dia e sempre que é aberto. A consulta não envia nenhum dado seu. Para desligar o aviso ou procurar na hora, abra **⋮ > Backup e atualização**.
+
+Da versão 2.0 em diante o app é assinado com uma chave de release própria, e por isso cada versão nova instala por cima da anterior. A 1.x era assinada com outra chave, e o Android não deixa instalar por cima.
 
 ### Avisos do Android na instalação
 
