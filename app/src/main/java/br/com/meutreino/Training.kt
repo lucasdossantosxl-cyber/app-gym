@@ -92,6 +92,9 @@ data class Entry(val exercise: Exercise, val sets: List<SetEntry>) {
     /** Maior carga usada em uma série válida. */
     fun bestLoad(): BigDecimal? = strengthSets().maxOfOrNull { it.first }
 
+    /** Total de repetições nas séries de força. */
+    fun reps(): Int = strengthSets().sumOf { it.second }
+
     /** Soma de carga × repetições. */
     fun volume(): BigDecimal = strengthSets().fold(BigDecimal.ZERO) { sum, (load, reps) -> sum + load * reps.toBigDecimal() }
 

@@ -3,4 +3,5 @@
 <full-backup-content>
     <include domain="database" path="."/>
     <include domain="sharedpref" path="."/>
+    <include domain="file" path="media/"/>
 </full-backup-content>

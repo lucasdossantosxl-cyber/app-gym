@@ -13,13 +13,21 @@ data class CatalogItem(
     val aliases: List<String>,
     val how: String,
     /** Id cujas fotos ilustram este exercício: o próprio, o de um exercício parecido ou vazio quando não há foto. */
-    val photo: String = id
+    val photo: String = id,
+    /** Vídeo escolhido pelo usuário: um link ou um arquivo do aparelho. */
+    val video: String = "",
+    /** Criado pelo usuário, e não parte da biblioteca embutida. */
+    val custom: Boolean = false,
+    /** Caminho da foto que o usuário escolheu para um exercício criado por ele. */
+    val image: String = "",
+    /** Anotações do usuário sobre um exercício da biblioteca. */
+    val notes: String = ""
 ) {
     fun toExercise() = Exercise(name = name, cardio = cardio, unit = if (cardio) "km" else "kg",
         sets = if (cardio) "1" else "3", target = if (cardio) "" else "12", increment = increment, ref = id)
 }
 
-class Catalog(val items: List<CatalogItem>) {
+class Catalog(val items: List<CatalogItem>, groupOrder: List<String> = emptyList()) {
     private val byId = items.associateBy { it.id }
     private val keys: List<Pair<Set<String>, CatalogItem>> = items.flatMap { item ->
         (item.aliases + item.name).map { it.tokens() to item }
@@ -29,7 +37,29 @@ class Catalog(val items: List<CatalogItem>) {
         items.forEach { item -> item.aliases.forEach { putIfAbsent(it.normalized(), item) } }
         items.forEach { put(it.name.normalized(), it) }
     }
-    val groups: List<String> = items.map { it.group }.distinct()
+    /** Grupos musculares na ordem da biblioteca embutida; os que só o usuário usa vêm depois. */
+    val groups: List<String> = (groupOrder + items.map { it.group }).distinct()
+
+    /** Fotos escolhidas pelo usuário: id do exercício → caminho do arquivo. */
+    val images: Map<String, String> = items.filter { it.image.isNotEmpty() }.associate { it.id to it.image }
+
+    /**
+     * Biblioteca embutida somada ao que o usuário criou. Uma linha com o id de um exercício embutido só troca
+     * o vídeo e as anotações dele; as outras viram exercícios novos, listados primeiro.
+     */
+    fun with(user: List<UserExercise>): Catalog {
+        if (user.isEmpty()) return this
+        val changes = user.associateBy { it.id }
+        val own = user.filter { it.id !in byId && it.name.isNotBlank() }.map { row ->
+            CatalogItem(row.id, row.name, row.muscle.ifBlank { if (row.cardio) "Cardio" else "Outros" },
+                row.equipment.ifBlank { if (row.cardio) "Cardio" else "Livre" }, row.cardio,
+                if (row.cardio) "" else "2,5", emptyList(), row.how, photo = "", video = row.video, custom = true,
+                image = row.photo)
+        }
+        return Catalog(own + items.map { item ->
+            changes[item.id]?.let { item.copy(video = it.video, notes = it.how) } ?: item
+        }, groups)
+    }
 
     /** Para cada exercício com foto, o id usado no nome dos arquivos em assets/ex/. */
     val photos: Map<String, String> = items.filter { it.photo.isNotEmpty() }.associate { it.id to it.photo }
@@ -117,6 +147,8 @@ class Catalog(val items: List<CatalogItem>) {
 /** Onde a interface encontra as fotos da biblioteca. Preenchido quando o catálogo é carregado. */
 object Photos {
     @Volatile var byRef: Map<String, String> = emptyMap()
+    /** Fotos escolhidas pelo usuário, por id do exercício. */
+    @Volatile var files: Map<String, String> = emptyMap()
 }
 
 /** Sugestões mostradas ao escolher a variação de um exercício. */

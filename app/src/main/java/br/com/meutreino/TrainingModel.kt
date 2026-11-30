@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.Room
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -25,7 +24,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Tab { Train, History, Stopwatch, Library }
+enum class Tab { Train, History, Stopwatch, Library, Profile }
+
+/** Telas abertas a partir do perfil. */
+enum class Page { Measures, Calendar, Privacy }
 
 /** O que será gravado ao concluir o treino em andamento. */
 data class FinishPreview(val entries: List<Entry>, val sets: Int, val dropped: Int, val seconds: Long)
@@ -41,13 +43,51 @@ data class ImportState(
 
 class TrainingModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<Application>()
-    private val database = Room.databaseBuilder(application, TrainingDatabase::class.java, "training.db")
-        .addMigrations(*TrainingDatabase.MIGRATIONS).build()
+    private val database = TrainingDatabase.get(application)
     private val dao = database.trainingDao()
     private val prefs = application.getSharedPreferences("meutreino", Context.MODE_PRIVATE)
 
-    val catalog: Catalog = Catalog.parse(application.assets.open("exercises.json").bufferedReader().use { it.readText() })
+    /** Biblioteca embutida no app, sem o que o usuário criou. */
+    private val bundled: Catalog = Catalog.parse(application.assets.open("exercises.json").bufferedReader().use { it.readText() })
         .also { Photos.byRef = it.photos }
+    /** Biblioteca embutida somada aos exercícios e ajustes do usuário. */
+    var catalog by mutableStateOf(bundled)
+        private set
+    private var userExercises = emptyList<UserExercise>()
+
+    val measures: StateFlow<List<BodyEntry>> = dao.measures().map { list -> list.map { it.toEntry() } }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val events: StateFlow<List<CalendarEvent>> = dao.events().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    var profile by mutableStateOf(prefs.getString("profile", null)?.decodeProfile() ?: Profile())
+        private set
+    /** Muda a cada troca da foto de perfil, para a tela recarregar o arquivo. */
+    var photoVersion by mutableIntStateOf(0)
+        private set
+    var themeMode by mutableStateOf(themeMode(prefs.getString("theme", null)))
+        private set
+    var accent by mutableStateOf(accent(prefs.getString("accent", null)))
+        private set
+    /** A abertura com o logo aparece uma vez por abertura do app. */
+    var introDone by mutableStateOf(false)
+    /** O guia de introdução aparece sozinho só na primeira vez. */
+    var guideOpen by mutableStateOf(!prefs.getBoolean("guideSeen", false))
+        private set
+    /** Avisar quando sair uma versão nova do app. */
+    var updateAlerts by mutableStateOf(prefs.getBoolean("updateAlerts", true))
+        private set
+    /** Código de uma versão mais nova que a instalada, quando o app já descobriu que ela existe. */
+    var updateAvailable by mutableStateOf<Int?>(null)
+        private set
+    /** Resultado da última busca manual por atualização, para mostrar na tela. */
+    var updateStatus by mutableStateOf("")
+        private set
+    var page by mutableStateOf<Page?>(null)
+    /** Posição da lista do perfil, para voltar ao mesmo ponto depois de abrir medidas ou calendário. */
+    val profileList = androidx.compose.foundation.lazy.LazyListState()
+    /** Exercício do usuário em edição (novo, criado por ele ou ajustes em um da biblioteca). */
+    var exerciseDraft by mutableStateOf<UserExercise?>(null)
 
     val routines: StateFlow<List<RoutineItem>> = dao.routines()
         .map { list -> list.map { RoutineItem(it, runCatching { it.exercises.decodeExercises() }.getOrDefault(emptyList())) } }
@@ -96,15 +136,36 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+        // verificação de versão nova: uma vez ao abrir o app e todo dia em segundo plano
+        runCatching { Updates.schedule(app, updateAlerts) }
+        if (updateAlerts) viewModelScope.launch { findUpdate(manual = false) }
+        viewModelScope.launch {
+            dao.userExercises().collectLatest { rows ->
+                userExercises = rows
+                val merged = withContext(Dispatchers.Default) { bundled.with(rows) }
+                Photos.files = merged.images
+                catalog = merged
+            }
+        }
+        // os alarmes dos lembretes acompanham o que está no calendário
+        viewModelScope.launch {
+            dao.events().collectLatest { list -> withContext(Dispatchers.IO) { runCatching { Reminders.sync(app, list) } } }
+        }
         // cópia automática: espera as alterações assentarem e só grava quando o conteúdo mudou
         viewModelScope.launch {
-            combine(dao.routines(), dao.workouts(), snapshotFlow { autoBackup }) { routines, workouts, enabled ->
-                Triple(routines, workouts, enabled)
-            }.collectLatest { (routines, workouts, enabled) ->
-                if (!enabled || !AutoBackup.supported || (routines.isEmpty() && workouts.isEmpty())) return@collectLatest
+            val extras = combine(dao.measures(), dao.events(), dao.userExercises(), snapshotFlow { profile }) { measures, events, exercises, person ->
+                Backup.Data(emptyList(), emptyList(), measures.sortedWith(compareBy({ it.day }, { it.id })), events, exercises,
+                    if (person.empty) "" else person.encode())
+            }
+            combine(dao.routines(), dao.workouts(), extras, snapshotFlow { autoBackup }) { routines, workouts, extra, enabled ->
+                enabled to Backup.Data(routines.sortedBy { it.id }, workouts.sortedWith(compareBy({ it.date }, { it.id })),
+                    extra.measures, extra.events, extra.exercises, extra.profile)
+            }.collectLatest { (enabled, data) ->
+                if (!enabled || !AutoBackup.supported) return@collectLatest
+                if (data.routines.isEmpty() && data.workouts.isEmpty() && data.measures.isEmpty()) return@collectLatest
                 delay(1500)
                 withContext(Dispatchers.IO) {
-                    val json = Backup.encode(routines.sortedBy { it.id }, workouts.sortedWith(compareBy({ it.date }, { it.id })))
+                    val json = Backup.encode(data)
                     val mark = json.hashCode().toString() + ":" + json.length
                     if (mark == prefs.getString("backupMark", null)) return@withContext
                     val saved = AutoBackup.write(app, json, prefs.getString("backupUri", null)) ?: return@withContext
@@ -114,6 +175,33 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun changeUpdateAlerts(enabled: Boolean) {
+        updateAlerts = enabled
+        prefs.edit().putBoolean("updateAlerts", enabled).apply()
+        runCatching { Updates.schedule(app, enabled) }
+        if (!enabled) updateAvailable = null
+    }
+
+    /** Procura uma versão nova agora. Em busca manual, a tela mostra também quando não há novidade. */
+    fun checkUpdate() {
+        updateStatus = "Procurando…"
+        viewModelScope.launch { findUpdate(manual = true) }
+    }
+
+    private suspend fun findUpdate(manual: Boolean) {
+        val newer = runCatching { Updates.newer(app) }.getOrNull()
+        val dismissed = prefs.getInt("updateDismissed", 0)
+        if (newer != null && (manual || newer > dismissed)) updateAvailable = newer
+        if (manual) updateStatus = if (newer != null) "Há uma versão nova para baixar."
+            else "Nenhuma versão nova encontrada. Sem internet, a busca não funciona."
+    }
+
+    /** Esconde o aviso desta versão. Ele volta quando sair uma versão ainda mais nova. */
+    fun dismissUpdate() {
+        updateAvailable?.let { prefs.edit().putInt("updateDismissed", it).apply() }
+        updateAvailable = null
     }
 
     fun changeAutoBackup(enabled: Boolean) {
@@ -380,8 +468,7 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             message = try {
                 withContext(Dispatchers.IO) {
-                    val json = Backup.encode(dao.allRoutines(), dao.allWorkouts())
-                    app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
+                    app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(fullBackup().toByteArray()) }
                 }
                 "Backup salvo."
             } catch (cancelled: CancellationException) {
@@ -406,8 +493,14 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun fullBackup(): String = Backup.encode(Backup.Data(dao.allRoutines(), dao.allWorkouts(),
+        dao.allMeasures(), dao.allEvents(), dao.allUserExercises(), if (profile.empty) "" else profile.encode()))
+
     private suspend fun restoreBackup(text: String): String = try {
-        val (routines, workouts) = Backup.restore(dao, Backup.decode(text))
+        val data = Backup.decode(text)
+        val (routines, workouts) = Backup.restore(dao, data)
+        // o perfil do arquivo só entra quando ainda não há um perfil preenchido neste aparelho
+        if (profile.empty && data.profile.isNotBlank()) saveProfile(data.profile.decodeProfile())
         "Backup restaurado: $routines rotinas e $workouts treinos acrescentados."
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -438,9 +531,187 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        database.close()
+    // ------------------------------------------------------------------- perfil
+
+    fun saveProfile(changed: Profile) {
+        profile = changed.copy(name = changed.name.trim().take(60), bio = changed.bio.trim().take(200))
+        prefs.edit().putString("profile", profile.encode()).apply()
+    }
+
+    fun changeProfilePhoto(uri: Uri?) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                if (uri == null) Media.profilePhoto(app).delete().let { true }
+                else Media.save(app, uri, "perfil", 512) != null
+            }
+            if (saved) photoVersion++ else message = "Não foi possível abrir a foto."
+        }
+    }
+
+    fun changeTheme(mode: ThemeMode, color: Accent) {
+        themeMode = mode
+        accent = color
+        prefs.edit().putString("theme", mode.key).putString("accent", color.key).apply()
+    }
+
+    fun openGuide() {
+        guideOpen = true
+    }
+
+    fun closeGuide() {
+        guideOpen = false
+        prefs.edit().putBoolean("guideSeen", true).apply()
+    }
+
+    // ------------------------------------------------------------------ medidas
+
+    fun saveMeasure(entry: BodyEntry) = persist { dao.save(entry.toMeasure()) }
+
+    fun deleteMeasure(entry: BodyEntry) = persist { dao.delete(entry.toMeasure()) }
+
+    // --------------------------------------------------------------- calendário
+
+    fun saveEvent(event: CalendarEvent) = persist {
+        dao.save(event.copy(title = event.title.trim().take(120), note = event.note.trim().take(300)))
+    }
+
+    fun deleteEvent(event: CalendarEvent) = persist { dao.delete(event) }
+
+    // -------------------------------------------------------- exercícios do usuário
+
+    /** Abre o editor: sem argumento cria um exercício; com um da biblioteca, edita o vídeo e as anotações dele. */
+    fun editExercise(item: CatalogItem? = null) {
+        error = ""
+        exerciseDraft = when {
+            item == null -> UserExercise(id = "u-" + java.util.UUID.randomUUID())
+            else -> userExercises.firstOrNull { it.id == item.id }
+                ?: UserExercise(id = item.id, video = item.video, how = item.notes)
+        }
+    }
+
+    /** O rascunho já existe no banco (edição), e não é um exercício novo. */
+    fun isSaved(draft: UserExercise) = userExercises.any { it.id == draft.id }
+
+    /** Verdadeiro quando o rascunho é de um exercício criado pelo usuário, e não ajustes em um embutido. */
+    fun isOwn(draft: UserExercise) = bundled[draft.id] == null
+
+    fun closeExercise() {
+        if (busy) return
+        val draft = exerciseDraft ?: return
+        // uma foto escolhida e não salva não fica ocupando espaço
+        val saved = userExercises.firstOrNull { it.id == draft.id }?.photo.orEmpty()
+        if (draft.photo != saved) Media.delete(app, draft.photo)
+        exerciseDraft = null
+        error = ""
+    }
+
+    fun pickExercisePhoto(uri: Uri) {
+        val draft = exerciseDraft ?: return
+        viewModelScope.launch {
+            val path = withContext(Dispatchers.IO) { Media.save(app, uri, "ex-${System.currentTimeMillis()}", 900) }
+            val current = exerciseDraft?.takeIf { it.id == draft.id }
+            when {
+                path == null -> message = "Não foi possível abrir a foto."
+                // o editor foi fechado enquanto a foto era copiada
+                current == null -> Media.delete(app, path)
+                else -> {
+                    // a foto anterior do rascunho só é apagada se ainda não estava salva no exercício
+                    val saved = userExercises.firstOrNull { it.id == draft.id }?.photo.orEmpty()
+                    if (current.photo != saved) Media.delete(app, current.photo)
+                    exerciseDraft = current.copy(photo = path)
+                }
+            }
+        }
+    }
+
+    /** Guarda a permissão de leitura de um vídeo escolhido no aparelho, para abri-lo de novo depois. */
+    fun pickExerciseVideo(uri: Uri) {
+        runCatching { app.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        exerciseDraft = exerciseDraft?.copy(video = uri.toString())
+    }
+
+    fun saveExercise() {
+        val draft = exerciseDraft ?: return
+        val own = isOwn(draft)
+        val video = draft.video.trim()
+        if (own && draft.name.isBlank()) return fail("Dê um nome para o exercício.")
+        if (video.isNotEmpty() && !video.startsWith("https://", true) && !video.startsWith("http://", true) &&
+            !video.startsWith("content://")) return fail("O link do vídeo precisa começar com https://")
+        val before = userExercises.firstOrNull { it.id == draft.id }
+        val row = draft.copy(name = draft.name.trim().take(60), muscle = draft.muscle.trim().take(40),
+            equipment = draft.equipment.trim().take(40), how = draft.how.trim().take(2000), video = video.take(300))
+        persist {
+            // ajustes vazios em um exercício embutido não precisam de linha no banco
+            if (!own && row.video.isEmpty() && row.how.isEmpty()) dao.delete(row) else dao.save(row)
+            if (before != null && before.photo != row.photo) Media.delete(app, before.photo)
+            exerciseDraft = null
+            message = if (own) "Exercício salvo." else "Alterações salvas."
+        }
+    }
+
+    fun deleteExercise() {
+        val draft = exerciseDraft ?: return
+        persist {
+            dao.delete(draft)
+            Media.delete(app, draft.photo)
+            exerciseDraft = null
+            message = if (isOwn(draft)) "Exercício excluído. O histórico foi mantido." else "Vídeo e anotações removidos."
+        }
+    }
+
+    // --------------------------------------------------------- rotinas sugeridas
+
+    /** Mostra, na mesma prévia da importação, as rotinas montadas pelo assistente. */
+    fun suggestRoutines(answers: CoachAnswers) {
+        val routines = Coach.build(answers, catalog)
+        importState = ImportState("Sugestão do app · ${answers.goal.label.lowercase()}", routines = routines)
+    }
+
+    // ----------------------------------------------------------------- exportar
+
+    fun exportCsv(uri: Uri, measuresOnly: Boolean) {
+        val text = if (measuresOnly) Export.measures(measures.value) else Export.workouts(sessions.value)
+        viewModelScope.launch {
+            message = try {
+                withContext(Dispatchers.IO) { app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }
+                "Arquivo salvo."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                "Não foi possível salvar o arquivo."
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- privacidade
+
+    /** Apaga rotinas, treinos, medidas, compromissos, exercícios criados, perfil e fotos deste aparelho. */
+    fun wipeEverything() {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    database.clearAllTables()
+                    java.io.File(app.filesDir, "media").deleteRecursively()
+                }
+                clearDraft()
+                stopRest()
+                stopwatch { reset() }
+                profile = Profile()
+                photoVersion++
+                prefs.edit().remove("profile").remove("backupMark").remove("draft").apply()
+                page = null
+                tab = Tab.Train
+                message = "Todos os dados deste aparelho foram apagados."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message = "Não foi possível apagar os dados."
+            } finally {
+                busy = false
+            }
+        }
     }
 }
 

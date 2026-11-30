@@ -81,6 +81,14 @@ import kotlinx.coroutines.delay
 
 /** Abre um vídeo de execução: o link salvo no exercício ou uma busca no YouTube pelo nome. */
 fun openVideo(context: Context, name: String, link: String = "") {
+    if (link.startsWith("content://")) {
+        // vídeo escolhido no aparelho: abre no reprodutor do sistema
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link), "video/*")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+        return
+    }
     val custom = link.trim().takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
     val url = custom ?: ("https://www.youtube.com/results?search_query=" +
         Uri.encode("como fazer $name execução correta"))
@@ -106,13 +114,15 @@ fun ExerciseList(
     var query by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     val mine = "Meus"
-    val results = remember(query, group, custom) {
+    val results = remember(query, group, custom, catalog) {
         val words = query.normalized().split(' ').filter { it.isNotEmpty() }
         val own = if (group == null || group == mine) {
             custom.filter { exercise -> words.all { exercise.name.normalized().contains(it) } }
         } else emptyList()
-        own + if (group == mine) emptyList() else catalog.search(query, group).map { it.toExercise() }
+        // em "Meus" entram também os exercícios criados na biblioteca
+        own + catalog.search(query, group.takeIf { it != mine }).filter { group != mine || it.custom }.map { it.toExercise() }
     }
+    val hasOwn = custom.isNotEmpty() || catalog.items.any { it.custom }
     val canCreate = selected != null && query.trim().length >= 3 &&
         results.none { it.name.normalized() == query.normalized() }
 
@@ -129,7 +139,7 @@ fun ExerciseList(
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { FilterChip(selected = group == null, onClick = { group = null }, label = { Text("Todos") }) }
-            if (custom.isNotEmpty()) item {
+            if (hasOwn) item {
                 FilterChip(selected = group == mine, onClick = { group = if (group == mine) null else mine },
                     label = { Text(mine) })
             }
@@ -170,7 +180,8 @@ fun ExerciseList(
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(exercise.name, style = MaterialTheme.typography.titleMedium, maxLines = 2,
                             overflow = TextOverflow.Ellipsis)
-                        Text(item?.let { "${it.group} · ${it.equipment}" } ?: if (exercise.cardio) "Meu exercício · Cardio" else "Meu exercício",
+                        Text(item?.let { "${it.group} · ${it.equipment}" + if (it.custom) " · criado por você" else "" }
+                            ?: if (exercise.cardio) "Meu exercício · Cardio" else "Meu exercício",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (selected != null) {
@@ -224,9 +235,13 @@ fun ExercisePicker(model: TrainingModel, custom: List<Exercise>, onAdd: (List<Ex
 
 /** Folha com as fotos do movimento, o passo a passo, o vídeo e, quando há histórico, a evolução. */
 @Composable
-fun ExerciseSheet(exercise: Exercise, catalog: Catalog, stats: ExerciseStats?, onDismiss: () -> Unit) {
+fun ExerciseSheet(
+    exercise: Exercise, catalog: Catalog, stats: ExerciseStats?, onDismiss: () -> Unit,
+    onEdit: ((CatalogItem) -> Unit)? = null
+) {
     val context = LocalContext.current
     val item = catalog[exercise.ref]
+    val video = exercise.video.ifBlank { item?.video.orEmpty() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -236,7 +251,9 @@ fun ExerciseSheet(exercise: Exercise, catalog: Catalog, stats: ExerciseStats?, o
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (item != null) {
-                if (item.photo.isNotEmpty()) {
+                if (item.image.isNotEmpty()) {
+                    ExercisePhoto(item.id, item.name, Modifier.fillMaxWidth().aspectRatio(1.5f), thumb = false)
+                } else if (item.photo.isNotEmpty()) {
                     // alterna a foto inicial e a final para mostrar o movimento
                     var frame by remember { mutableIntStateOf(0) }
                     LaunchedEffect(item.id) {
@@ -251,8 +268,14 @@ fun ExerciseSheet(exercise: Exercise, catalog: Catalog, stats: ExerciseStats?, o
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("Como fazer", style = MaterialTheme.typography.titleMedium)
-                Text(item.how, style = MaterialTheme.typography.bodyLarge)
+                if (item.how.isNotBlank()) {
+                    Text("Como fazer", style = MaterialTheme.typography.titleMedium)
+                    Text(item.how, style = MaterialTheme.typography.bodyLarge)
+                }
+                if (item.notes.isNotBlank()) {
+                    Text("Minhas anotações", style = MaterialTheme.typography.titleMedium)
+                    Text(item.notes, style = MaterialTheme.typography.bodyLarge)
+                }
                 if (exercise.variant.isNotBlank()) {
                     Text("Variação: ${exercise.variant}. As fotos e o texto são do exercício original.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,10 +284,15 @@ fun ExerciseSheet(exercise: Exercise, catalog: Catalog, stats: ExerciseStats?, o
             if (exercise.note.isNotBlank()) {
                 Text("Observação: ${exercise.note}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FilledTonalButton(onClick = { openVideo(context, exercise.name, exercise.video) }, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = { openVideo(context, exercise.name, video) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (exercise.video.isBlank()) "Ver vídeos de execução no YouTube" else "Abrir vídeo salvo")
+                Text(if (video.isBlank()) "Ver vídeos de execução no YouTube" else "Abrir vídeo salvo")
+            }
+            if (item != null && onEdit != null) {
+                TextButton(onClick = { onDismiss(); onEdit(item) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (item.custom) "Editar exercício" else "Trocar o vídeo ou anotar")
+                }
             }
             if (stats != null && stats.points.isNotEmpty()) ProgressSection(stats)
         }
@@ -331,7 +359,10 @@ private fun Record(label: String, value: String, modifier: Modifier = Modifier) 
 
 /** Gráfico de linha simples: um ponto por treino, com o recorde em destaque. Toque em um ponto para ver o treino. */
 @Composable
-fun ProgressChart(points: List<Point>, metric: Metric, picked: Int?, onPick: (Int?) -> Unit, modifier: Modifier = Modifier) {
+fun ProgressChart(
+    points: List<Point>, metric: Metric, picked: Int?, onPick: (Int?) -> Unit, modifier: Modifier = Modifier,
+    count: String = "${points.size} treinos"
+) {
     val colors = MaterialTheme.colorScheme
     val values = remember(points, metric) { points.map { metric.of(it) } }
     val low = values.min()
@@ -341,10 +372,10 @@ fun ProgressChart(points: List<Point>, metric: Metric, picked: Int?, onPick: (In
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(high.pretty(), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-            Text("${points.size} treinos", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(count, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
         Canvas(Modifier.fillMaxWidth().weight(1f).padding(vertical = 4.dp)
-            .pointerInput(points.size) {
+            .pointerInput(points.size, picked) {
                 detectTapGestures { tap ->
                     val step = if (points.size > 1) size.width.toFloat() / (points.size - 1) else 0f
                     val index = if (step == 0f) 0 else ((tap.x / step) + 0.5f).toInt().coerceIn(0, points.size - 1)

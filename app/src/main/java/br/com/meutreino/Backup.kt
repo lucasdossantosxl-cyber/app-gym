@@ -13,12 +13,22 @@ import org.json.JSONObject
 object Backup {
     private const val APP = "meutreino"
 
-    class Data(val routines: List<Routine>, val workouts: List<Workout>)
+    class Data(
+        val routines: List<Routine>,
+        val workouts: List<Workout>,
+        val measures: List<Measure> = emptyList(),
+        val events: List<CalendarEvent> = emptyList(),
+        val exercises: List<UserExercise> = emptyList(),
+        /** Perfil codificado em JSON, ou vazio. As fotos não entram no arquivo. */
+        val profile: String = ""
+    )
 
     fun looksLikeBackup(text: String) = text.trimStart().startsWith("{") && text.contains("\"$APP\"")
 
-    fun encode(routines: List<Routine>, workouts: List<Workout>): String = JSONObject()
-        .put("app", APP).put("version", 1)
+    fun encode(routines: List<Routine>, workouts: List<Workout>): String = encode(Data(routines, workouts))
+
+    fun encode(data: Data): String = with(data) { JSONObject()
+        .put("app", APP).put("version", 2)
         .put("routines", JSONArray(routines.map {
             JSONObject().put("id", it.id).put("name", it.name).put("exercises", JSONArray(it.exercises))
         }))
@@ -27,7 +37,19 @@ object Backup {
                 .put("date", it.date).put("duration", it.duration).put("rating", it.rating).put("note", it.note)
                 .put("entries", JSONArray(it.entries))
         }))
-        .toString(1)
+        .put("measures", JSONArray(measures.map { JSONObject().put("day", it.day).put("data", JSONObject(it.data)) }))
+        .put("events", JSONArray(events.map {
+            JSONObject().put("title", it.title).put("time", it.time).put("repeat", it.repeat).put("notify", it.notify)
+                .put("note", it.note)
+        }))
+        .put("exercises", JSONArray(exercises.map {
+            // fotos e vídeos escolhidos no aparelho não acompanham o arquivo; links da internet, sim
+            JSONObject().put("id", it.id).put("name", it.name).put("muscle", it.muscle).put("equipment", it.equipment)
+                .put("cardio", it.cardio).put("how", it.how)
+                .put("video", it.video.takeIf { link -> link.startsWith("http", true) }.orEmpty())
+        }))
+        .apply { if (profile.isNotBlank()) put("profile", JSONObject(profile)) }
+        .toString(1) }
 
     /** Lê e valida um backup. Lança exceção quando o arquivo não é um backup do Meu Treino. */
     fun decode(text: String): Data {
@@ -52,7 +74,29 @@ object Backup {
                     item.optString("note").take(500))
             }
         }
-        return Data(routines, workouts)
+        val measures = root.optJSONArray("measures")?.let { array ->
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                Measure(0, item.getLong("day"), item.getJSONObject("data").toString())
+            }
+        }.orEmpty()
+        val events = root.optJSONArray("events")?.let { array ->
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                CalendarEvent(0, item.getString("title").take(120), item.getLong("time"), item.optInt("repeat").coerceIn(0, 365),
+                    item.optBoolean("notify", true), item.optString("note").take(300))
+            }
+        }.orEmpty()
+        val exercises = root.optJSONArray("exercises")?.let { array ->
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                UserExercise(item.getString("id").take(80), item.optString("name").take(60), item.optString("muscle").take(40),
+                    item.optString("equipment").take(40), item.optBoolean("cardio"), item.optString("how").take(2000),
+                    item.optString("video").take(300).takeIf { it.startsWith("http", true) }.orEmpty())
+            }.filter { it.id.isNotBlank() }
+        }.orEmpty()
+        val profile = root.optJSONObject("profile")?.toString().orEmpty()
+        return Data(routines, workouts, measures, events, exercises, profile)
     }
 
     /**
@@ -74,6 +118,12 @@ object Backup {
             dao.add(workout.copy(id = 0, routineId = workout.routineId?.let { ids[it] }))
             workouts++
         }
+        val measures = dao.allMeasures().map { it.day to it.data }.toSet()
+        data.measures.filterNot { (it.day to it.data) in measures }.forEach { dao.add(it.copy(id = 0)) }
+        val events = dao.allEvents().map { it.title to it.time }.toSet()
+        data.events.filterNot { (it.title to it.time) in events }.forEach { dao.add(it.copy(id = 0)) }
+        val exercises = dao.allUserExercises().map { it.id }.toSet()
+        data.exercises.filterNot { it.id in exercises }.forEach { dao.save(it) }
         return routines to workouts
     }
 }

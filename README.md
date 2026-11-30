@@ -1,6 +1,6 @@
 # Meu Treino
 
-Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo dispensa conta e não pede acesso à internet. As rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem.
+Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo dispensa conta e usa a internet só para avisar quando sai uma versão nova. As rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem.
 
 | Treinar | Treino em andamento | Importar ficha | Evolução | Resumo |
 |---|---|---|---|---|
@@ -9,6 +9,10 @@ Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo di
 | Concluir e avaliar | Cronômetro | Meu mês |
 |---|---|---|
 | ![Folha de conclusão com avaliação em estrelas](docs/tela-concluir.jpg) | ![Cronômetro com voltas](docs/tela-cronometro.jpg) | ![Retrospectiva do mês](docs/tela-mes.jpg) |
+
+| Abertura | Perfil e estatísticas | Medidas e peso | Calendário |
+|---|---|---|---|
+| ![Abertura com o logo sobre preto](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
 
 ## Baixar e instalar
 
@@ -20,7 +24,7 @@ Registre musculação e cardio no Android, mesmo em modo avião. O aplicativo di
 
 Da versão 2.0 em diante o app é assinado com uma chave de release própria, e cada versão nova instala por cima da anterior sem apagar rotinas nem histórico. Só quem ainda tem a versão 1.x (assinada com chave de debug) precisa desinstalar o app antigo uma vez.
 
-Para atualizar, abra **⋮ > Backup e atualização > Ver a versão mais recente** no app, baixe o APK e instale.
+**Aviso de versão nova.** Uma vez por dia, e sempre que é aberto, o app consulta a página de publicações deste repositório no GitHub. Quando há versão nova, ele mostra uma notificação e uma faixa na aba Treinar com o botão **Baixar**. A consulta não envia nenhum dado seu. Para desligar ou procurar na hora, abra **⋮ > Backup e atualização**.
 
 ### Avisos do Android na instalação
 
@@ -30,10 +34,15 @@ Todo APK instalado fora da Play Store passa pelo Google Play Protect. O que cada
 - **"O Play Protect não conhece este app" / "Verificação recomendada"** aparece para qualquer app que o Google ainda não viu. Nenhuma mudança no código remove esse aviso. Toque em **Verificar app** e instale em seguida.
 - **Registro de desenvolvedor.** O Google passou a exigir que apps sejam registrados por um desenvolvedor verificado. No Brasil a regra já vale para lojas de apps e, segundo o Google, chega às instalações diretas em 2027. Para o aviso de desenvolvedor não verificado não aparecer, registre o pacote `br.com.meutreino` e a impressão digital da chave (arquivo `signing-cert.sha256`) no [Android Developer Console](https://android.google.com/developerconsole). Há uma conta gratuita de distribuição limitada para uso pessoal.
 
-O APK publicado não é depurável, tem o código reduzido pelo R8, usa assinatura v2 e v3 com chave estável e declara apenas as permissões de notificação, vibração e alarme exato, usadas para avisar o fim do descanso. Ele não pede acesso à internet nem ao armazenamento.
+O APK publicado não é depurável, tem o código reduzido pelo R8, usa assinatura v2 e v3 com chave estável e declara apenas as permissões de notificação, vibração, alarme exato e aviso de aparelho ligado, usadas para avisar o fim do descanso e os lembretes do calendário, além das permissões de internet e de tarefas em segundo plano, usadas só para procurar versão nova. Ele não pede acesso ao armazenamento.
+
+## Primeira abertura
+
+O app abre com o logo sobre fundo preto e, na primeira vez, mostra um guia de quatro telas. Para rever o guia, toque em **Perfil > Guia do app**.
 
 ## Rotinas
 
+- **Sugerir rotina para mim**, na aba Treinar e no Perfil, faz quatro perguntas (objetivo, dias por semana, onde você treina e experiência) e monta uma divisão conhecida, como corpo inteiro, superior e inferior ou empurrar, puxar e pernas, com exercícios da biblioteca. Você confere e ajusta antes de salvar. São regras fixas, sem inteligência artificial, e não substituem a orientação de um profissional.
 - Na aba **Treinar**, toque em **Nova rotina**, dê um nome e use **Adicionar exercícios**. A biblioteca tem 280 exercícios com instruções, busca e filtro por grupo muscular, dos quais 253 com fotos próprias. Entre eles estão versões unilaterais, na polia, na máquina e no Smith, e 28 atividades de cardio. Se o exercício não estiver lá, digite o nome e toque em **Criar como força** ou **Criar como cardio**.
 - Toque em um exercício da rotina para ajustar séries, meta de repetições, carga inicial, incremento, unidade (kg ou lb), descanso, observação e link de vídeo.
 - **Variação.** Qualquer exercício de força aceita uma variação, como "unilateral", "pegada neutra" ou um texto seu. O nome vira "Tríceps na polia com corda · unilateral", as fotos e o passo a passo continuam os do exercício original, e a variação ganha histórico e progressão de carga separados. Durante o treino, a opção fica no menu **⋮** do exercício.
@@ -104,6 +113,38 @@ A aba **Cronômetro** funciona como o do relógio do celular: iniciar e pausar n
 
 Toque na foto de um exercício, ou abra a aba **Exercícios**, para ver as duas fotos do movimento e a descrição da execução. O botão **Ver vídeos de execução no YouTube** abre uma busca pelo nome do exercício no YouTube ou no navegador. Para fixar um vídeo específico, cole o link no plano do exercício.
 
+### Criar e editar exercícios
+
+Na aba **Exercícios**, o botão **Novo** cria um exercício seu, com nome, tipo, grupo muscular, equipamento, descrição, foto e vídeo. O vídeo pode ser um link (YouTube, Instagram) ou um arquivo do celular. Os exercícios criados aparecem no filtro **Meus** e entram nas rotinas como os da biblioteca.
+
+Em um exercício da biblioteca, **Trocar o vídeo ou anotar** escolhe o vídeo que o botão de vídeo abre e guarda anotações suas, como a regulagem do banco.
+
+## Perfil e estatísticas
+
+A aba **Perfil** guarda nome, foto, uma frase sobre você, sexo, data de nascimento e altura. Tudo é opcional.
+
+O painel de **Estatísticas** tem filtro de período (30 dias, 3 meses, 6 meses, 1 ano ou tudo) e mostra treinos, duração, volume, repetições e séries, exercícios diferentes e novos, e cardio. O gráfico de barras mostra treinos, duração, volume ou repetições por semana ou por mês. Toque em uma barra para ver o valor.
+
+No mesmo lugar ficam o **Tema** (escuro, preto ou claro, com cinco cores de destaque), **Baixar meus dados** e **Privacidade**.
+
+### Medidas e peso
+
+Em **Perfil > Medidas e peso**, registre peso, gordura corporal e medidas como cintura, peito, braço e coxa. O app mostra o último valor, a diferença desde o primeiro registro, o IMC (com a altura do perfil) e o gráfico por registro, mês a mês ou ano a ano.
+
+### Calendário e lembretes
+
+Em **Perfil > Calendário e lembretes**, os dias treinados aparecem preenchidos e os compromissos, com um ponto. Toque em **Marcar** para agendar um treino, uma avaliação física ou qualquer lembrete, com repetição diária, semanal ou quinzenal. Com **Avisar no celular** ligado, a notificação aparece na hora marcada, mesmo com o app fechado ou depois de reiniciar o aparelho.
+
+### Baixar meus dados
+
+**Perfil > Baixar meus dados** salva os treinos e as medidas em planilhas `.csv`, que abrem no Excel e no Google Planilhas, ou o backup completo em `.json`.
+
+### Privacidade
+
+**Perfil > Privacidade** explica o que o app guarda e onde, permite desligar a cópia automática e tem o botão **Apagar todos os dados deste aparelho**. O app não tem servidor: nada do que você registra é enviado a alguém. A única conexão que ele faz é a consulta de versão nova ao GitHub.
+
+Para mandar uma ideia ou relatar um problema, **Perfil > Enviar ideia ou problema** abre a página do projeto no GitHub.
+
 ## Backup: como não perder os dados
 
 O app não tem login nem servidor próprio. Três mecanismos protegem as rotinas e o histórico:
@@ -111,6 +152,8 @@ O app não tem login nem servidor próprio. Três mecanismos protegem as rotinas
 1. **Atualizar por cima.** Instalar uma versão nova sobre a anterior mantém tudo.
 2. **Cópia automática em Downloads.** A cada alteração, o app grava `meu-treino-backup.json` em **Downloads/MeuTreino** (Android 10 ou mais novo). O arquivo fica fora da área do app e continua lá depois de desinstalar. Para desligar, use **⋮ > Backup e atualização**.
 3. **Backup do Android.** Com o backup ligado em **Configurações > Google > Backup**, o Android guarda os dados do app na conta Google do aparelho e os devolve quando o app é reinstalado ou quando você configura um celular novo.
+
+O backup inclui rotinas, treinos, medidas, calendário, exercícios criados e o perfil. As fotos não entram no arquivo `.json`, mas entram no backup do Android.
 
 Para restaurar manualmente, toque em **⋮ > Backup e atualização > Restaurar backup** (ou no botão que aparece na tela inicial quando o app está vazio) e escolha o arquivo. A restauração junta o arquivo ao que já existe no aparelho, sem duplicar. **Salvar cópia em…** grava um backup onde você escolher, por exemplo no Google Drive.
 
@@ -128,7 +171,7 @@ Use JDK 17 e o Android SDK configurado em `ANDROID_HOME` ou em `local.properties
 ./gradlew :app:assembleDebug
 ```
 
-Os testes rodam na JVM, sem aparelho: progressão de carga, leitura de fichas, descanso, cronômetro, retrospectiva, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
+Os testes rodam na JVM, sem aparelho: progressão de carga, leitura de fichas, descanso, cronômetro, retrospectiva, estatísticas por período, medidas, lembretes, sugestão de rotinas, exportação, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
 
 ### Assinatura e publicação
 
