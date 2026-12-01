@@ -512,7 +512,7 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        "Esse arquivo não é um backup válido do Cadensolo."
+        "Esse arquivo não é um backup válido do Repique."
     }
 
     // -------------------------------------------------------------------- apoio

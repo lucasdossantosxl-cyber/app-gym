@@ -82,7 +82,7 @@ object Reminders {
                 Notification.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(title.ifBlank { "Lembrete" })
-                    .setContentText(note.ifBlank { "Marcado no calendário do Cadensolo." })
+                    .setContentText(note.ifBlank { "Marcado no calendário do Repique." })
                     .setAutoCancel(true)
                     .setCategory(Notification.CATEGORY_REMINDER)
                     .setContentIntent(open)

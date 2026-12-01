@@ -53,7 +53,7 @@ object Updates {
         instanceFollowRedirects = false
         connectTimeout = 8000
         readTimeout = 8000
-        setRequestProperty("User-Agent", "MeuTreino-Android")
+        setRequestProperty("User-Agent", "Repique-Android")
     }
 
     /** Etiqueta da publicação mais recente, ou nulo sem internet ou se o GitHub não respondeu como esperado. */
@@ -93,14 +93,16 @@ object Updates {
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL, "Atualizações do app", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Aviso quando sai uma versão nova do Cadensolo"
+                description = "Aviso quando sai uma versão nova do Repique"
             })
+        if (!notifications.areNotificationsEnabled() ||
+            notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
         val download = PendingIntent.getActivity(context, 2, Intent(Intent.ACTION_VIEW, Uri.parse(APK)),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         runCatching {
             notifications.notify(NOTIFICATION_ID, Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Nova versão do Cadensolo")
+                .setContentTitle("Nova versão do Repique")
                 .setContentText("Toque para baixar. Ela instala por cima, sem apagar seus treinos.")
                 .setAutoCancel(true)
                 .setContentIntent(download)

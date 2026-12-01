@@ -29,7 +29,7 @@ val PRIVACY_SUMMARY = listOf(
  * mude o outro e troque Cloud.CONSENT_VERSION.
  */
 val PRIVACY_NOTICE = listOf(
-    "Quem cuida dos seus dados" to "O Cadensolo é um projeto de código aberto mantido pelo desenvolvedor do repositório " +
+    "Quem cuida dos seus dados" to "O Repique é um projeto de código aberto mantido pelo desenvolvedor do repositório " +
         "github.com/lucasdossantosxl-cyber/app-gym. Dúvidas e pedidos sobre seus dados podem ser enviados pela página do " +
         "projeto no GitHub ou por Perfil > Enviar ideia ou problema.",
     "Se você não cria conta" to "Tudo fica no seu aparelho: rotinas, treinos, medidas, calendário, exercícios criados e " +

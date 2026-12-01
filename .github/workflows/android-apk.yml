@@ -116,5 +116,5 @@ jobs:
           RELEASE_TAG: android-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
           gh release create "$RELEASE_TAG" meu-treino.apk meu-treino.apk.sha256 \
-            --target "$GITHUB_SHA" --latest --title "Meu Treino para Android" \
-            --notes "Baixe meu-treino.apk e abra o arquivo no aparelho para instalar. O arquivo .sha256 permite conferir a integridade do download."
+            --target "$GITHUB_SHA" --latest --title "Repique para Android" \
+            --notes "Instale meu-treino.apk para atualizar para o Repique. Quem usa a versão 2.x pode instalar por cima e manter os treinos. O arquivo .sha256 permite conferir a integridade do download."
