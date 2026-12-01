@@ -243,7 +243,7 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
                 RowItem(Icons.Filled.Palette, "Tema", "${model.themeMode.label} · ${model.accent.label.lowercase()}") { theme = true }
                 RowItem(Icons.Filled.CloudDone, "Backup e atualização", "Cópia automática, restauração e versão do app") { backup = true }
                 RowItem(Icons.Filled.Lock, "Privacidade", "O que o app guarda e como apagar") { model.page = Page.Privacy }
-                RowItem(Icons.AutoMirrored.Filled.HelpOutline, "Guia do app", "Rever a introdução") { model.openGuide() }
+                RowItem(Icons.AutoMirrored.Filled.HelpOutline, "Primeiros passos", "Rever a tela de boas-vindas") { model.openGuide() }
                 val direct = model.online.signedIn && model.online.verified
                 RowItem(Icons.Filled.Lightbulb, "Enviar ideia ou problema",
                     if (direct) "Sua mensagem vai direto para o desenvolvedor" else "Abre a página do projeto no GitHub") {
@@ -252,7 +252,7 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
             }
         }
         item(key = "versao") {
-            Text("Meu Treino $version", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = colors.onSurfaceVariant,
+            Text("Cadensolo $version", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }

@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this)[TrainingModel::class.java]
-        if (savedInstanceState == null) receive(intent) else model.introDone = true
+        if (savedInstanceState == null) receive(intent)
         setContent {
             val light = model.themeMode == ThemeMode.Light
             // os ícones das barras do sistema acompanham o tema: claros no escuro, escuros no claro
@@ -99,8 +100,6 @@ class MainActivity : ComponentActivity() {
 
     /** Arquivo ou texto enviado por "Abrir com" ou "Compartilhar" de outro app. */
     private fun receive(intent: Intent?) {
-        // quem chega com um arquivo vai direto para a importação, sem a abertura
-        if (intent?.action == Intent.ACTION_VIEW || intent?.action == Intent.ACTION_SEND) model.introDone = true
         when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" }?.let(model::importFile)
             Intent.ACTION_SEND -> {
@@ -123,8 +122,14 @@ private fun TrainingApp(model: TrainingModel) {
     val routines by model.routines.collectAsStateWithLifecycle()
     val sessions by model.sessions.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var welcomeCoach by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val pickPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importFile) }
+    val pickPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            if (model.guideOpen) model.closeGuide()
+            model.importFile(uri)
+        }
+    }
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importBackup) }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         it?.let(model::exportBackup)
@@ -162,6 +167,11 @@ private fun TrainingApp(model: TrainingModel) {
     Box(Modifier.fillMaxSize()) {
         val editor = model.exerciseDraft
         when {
+            model.guideOpen && importing == null -> WelcomeScreen(
+                onPlan = { model.closeGuide(); welcomeCoach = true },
+                onImport = { pickPlan.launch(planTypes) },
+                onClose = model::closeGuide
+            )
             editor != null -> ExerciseEditor(model, editor)
             importing != null -> ImportScreen(model, importing, onPickFile = { pickPlan.launch(planTypes) })
             routine != null -> RoutineScreen(model, routine, sessions)
@@ -178,8 +188,7 @@ private fun TrainingApp(model: TrainingModel) {
                 onRestore = { pickBackup.launch(backupTypes) })
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
-        if (model.guideOpen) GuideScreen(onClose = { model.closeGuide() })
-        if (!model.introDone) IntroOverlay(onDone = { model.introDone = true })
+        if (welcomeCoach) CoachSheet(model, onDismiss = { welcomeCoach = false })
     }
 }
 

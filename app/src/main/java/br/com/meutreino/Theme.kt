@@ -9,7 +9,7 @@ enum class ThemeMode(val key: String, val label: String) { Dark("dark", "Escuro"
 
 /** Cor de destaque: [light] é o tom usado sobre fundo escuro e [deep] o tom usado sobre fundo claro. */
 enum class Accent(val key: String, val label: String, val light: Long, val deep: Long, val container: Long, val pale: Long) {
-    Green("green", "Verde", 0xFFA8F5BC, 0xFF1F6B45, 0xFF1F4D34, 0xFFC4FAD3),
+    Green("green", "Verde", 0xFFD7EAAF, 0xFF456234, 0xFF334A32, 0xFFE1EED4),
     Blue("blue", "Azul", 0xFFA9C7FF, 0xFF2B5CA8, 0xFF1D3F73, 0xFFD6E3FF),
     Purple("purple", "Roxo", 0xFFD3BBFF, 0xFF6A4BA8, 0xFF4A3478, 0xFFEBDDFF),
     Orange("orange", "Laranja", 0xFFFFB877, 0xFF8A5100, 0xFF5E3900, 0xFFFFDCBE),

@@ -1,4 +1,6 @@
-# Meu Treino
+# Cadensolo
+
+Anteriormente chamado Meu Treino.
 
 Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona sem conta: as rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem. Quem quiser pode criar uma conta para guardar os dados na nuvem e seguir outras pessoas.
 
@@ -12,7 +14,7 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 | Abertura | Perfil e estatísticas | Medidas e peso | Calendário |
 |---|---|---|---|
-| ![Abertura com o logo sobre preto](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
+| ![Tela de abertura da versão anterior](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
 
 | Criar conta | Perfil de outra pessoa |
 |---|---|
@@ -20,11 +22,11 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 ## Baixar e instalar
 
-**[Baixar Meu Treino para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
+**[Baixar Cadensolo para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
 
 1. No celular, toque no link e abra o arquivo **meu-treino.apk** depois do download.
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
-3. Abra **Meu Treino** pelo ícone na lista de apps.
+3. Abra **Cadensolo** pelo ícone na lista de apps.
 
 ### Atualizar
 
@@ -54,7 +56,7 @@ O APK publicado não é depurável, tem o código reduzido pelo R8, usa assinatu
 
 ## Primeira abertura
 
-O app abre com o logo sobre fundo preto e, na primeira vez, mostra um guia de quatro telas. Para rever o guia, toque em **Perfil > Guia do app**.
+Na primeira vez, você pode pedir uma sugestão de rotina, importar sua ficha ou explorar o app. Para voltar a essa tela, toque em **Perfil > Primeiros passos**.
 
 ## Rotinas
 
@@ -66,7 +68,7 @@ O app abre com o logo sobre fundo preto e, na primeira vez, mostra um guia de qu
 
 ## Importar uma ficha de treino
 
-Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Meu Treino lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
+Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Cadensolo lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
 
 O que ele entende:
 

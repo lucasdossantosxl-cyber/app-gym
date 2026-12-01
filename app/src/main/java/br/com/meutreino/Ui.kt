@@ -54,12 +54,12 @@ import kotlinx.coroutines.withContext
 
 /** Tema padrão: escuro com destaque verde. Os outros temas ficam em Theme.kt. */
 val AppColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFFA8F5BC),
-    onPrimary = Color(0xFF0B2E1B),
-    primaryContainer = Color(0xFF1F4D34),
-    onPrimaryContainer = Color(0xFFC4FAD3),
-    secondary = Color(0xFF9FD0B1),
-    onSecondary = Color(0xFF0B2E1B),
+    primary = Color(0xFFD7EAAF),
+    onPrimary = Color(0xFF1D2F1B),
+    primaryContainer = Color(0xFF334A32),
+    onPrimaryContainer = Color(0xFFE1EED4),
+    secondary = Color(0xFFB5C9A8),
+    onSecondary = Color(0xFF1D2F1B),
     secondaryContainer = Color(0xFF243B2F),
     onSecondaryContainer = Color(0xFFCDEBD8),
     tertiary = Color(0xFFFFD27A),

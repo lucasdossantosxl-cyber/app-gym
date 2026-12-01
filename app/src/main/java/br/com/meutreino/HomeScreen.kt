@@ -37,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,10 +71,10 @@ fun HomeScreen(
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "titulo") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Meu Treino", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Seu treino, no seu ritmo", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                BrandMark(44)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.app_name), modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Mais opções") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -139,15 +140,12 @@ fun HomeScreen(
         }
         if (routines.isEmpty()) item(key = "vazio") {
             Panel {
-                Text("Nenhuma rotina ainda", style = MaterialTheme.typography.titleMedium)
-                Text("Monte uma rotina escolhendo exercícios da biblioteca, ou importe a ficha que você já tem em " +
-                    "Markdown, texto ou PDF: o app lê os exercícios, as séries e as repetições e cria as rotinas.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Text("Suas rotinas salvas aparecem aqui.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (routines.isEmpty() && sessions.isEmpty()) item(key = "restaurar") {
             Panel {
-                Text("Já usava o Meu Treino?", style = MaterialTheme.typography.titleMedium)
+                Text("Tem um backup?", style = MaterialTheme.typography.titleMedium)
                 Text("Traga de volta as rotinas e o histórico de um arquivo de backup. A cópia automática fica em " +
                     "Downloads, na pasta MeuTreino.", color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
