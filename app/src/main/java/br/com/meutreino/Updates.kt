@@ -29,7 +29,7 @@ import org.json.JSONObject
 object Updates {
     private const val REPO = "lucasdossantosxl-cyber/app-gym"
     const val PAGE = "https://github.com/$REPO/releases/latest"
-    const val APK = "$PAGE/download/meu-treino.apk"
+    const val APK = "$PAGE/download/repique.apk"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
     private const val CHANNEL = "atualizacoes"
     private const val NOTIFICATION_ID = 3

@@ -22,15 +22,17 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 ## Baixar e instalar
 
-**[Baixar Repique para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
+**[Baixar Repique para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk)**
 
-1. No celular, toque no link e abra o arquivo **meu-treino.apk** depois do download.
+1. No celular, toque no link e abra o arquivo **repique.apk** depois do download.
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
 3. Abra **Repique** pelo ícone na lista de apps.
 
 ### Atualizar
 
-Na versão **2.4**, o app aparece na tela inicial do Android como **Repique**. Se você usa uma versão 2.x, abra o arquivo `meu-treino.apk` e toque em **Atualizar** para levar suas rotinas e seu histórico para a nova versão.
+Na publicação **2.4.1**, o download principal se chama `repique.apk`. A notificação de uma instalação anterior ainda pode baixar `meu-treino.apk`. Os dois arquivos da mesma publicação contêm o mesmo app assinado. Depois de instalar, abra **Perfil** e confira **Repique 2.4.1**.
+
+Desde a versão **2.4**, o app aparece na tela inicial do Android como **Repique**. Se você usa uma versão 2.x, abra o arquivo `repique.apk` e toque em **Atualizar** para levar suas rotinas e seu histórico para a nova versão.
 
 | Versão instalada | O app avisa que há versão nova? | Como atualizar |
 |---|---|---|
