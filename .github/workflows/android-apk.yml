@@ -77,14 +77,14 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           MEUTREINO_KEYSTORE="$RUNNER_TEMP/release.jks" ./gradlew :app:assembleRelease
           rm -f "$RUNNER_TEMP/release.jks"
-          cp app/build/outputs/apk/release/app-release.apk meu-treino.apk
+          cp app/build/outputs/apk/release/app-release.apk repique.apk
       - name: Validar assinatura
         if: steps.chave.outputs.configurada == 'true'
         run: |
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          "$tools/apksigner" verify --min-sdk-version 26 --print-certs meu-treino.apk | tee certificado.txt
+          "$tools/apksigner" verify --min-sdk-version 26 --print-certs repique.apk | tee certificado.txt
           grep -q 'CN=Android Debug' certificado.txt && { echo "::error::APK assinado com chave de debug."; exit 1; }
-          if "$tools/aapt2" dump xmltree --file AndroidManifest.xml meu-treino.apk | grep -q 'debuggable.*=true\|debuggable.*0xffffffff'; then
+          if "$tools/aapt2" dump xmltree --file AndroidManifest.xml repique.apk | grep -q 'debuggable.*=true\|debuggable.*0xffffffff'; then
             echo "::error::APK marcado como depurável."; exit 1
           fi
           atual="$(grep -m1 'certificate SHA-256 digest' certificado.txt | awk '{print $NF}')"
@@ -95,19 +95,22 @@ jobs:
               exit 1
             fi
           fi
-          sha256sum meu-treino.apk > meu-treino.apk.sha256
+          "$tools/aapt2" dump badging repique.apk > badging.txt
+          grep -Fx "application-label:'Repique'" badging.txt
+          test "$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)" = "$((GITHUB_RUN_NUMBER + 100))"
+          sha256sum repique.apk > repique.apk.sha256
           {
             echo "### APK assinado"
             echo "- Certificado (SHA-256): \`$atual\`"
-            echo "- Arquivo (SHA-256): \`$(cut -d' ' -f1 meu-treino.apk.sha256)\`"
+            echo "- Arquivo (SHA-256): \`$(cut -d' ' -f1 repique.apk.sha256)\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.chave.outputs.configurada == 'true'
         with:
-          name: meu-treino
+          name: repique
           path: |
-            meu-treino.apk
-            meu-treino.apk.sha256
+            repique.apk
+            repique.apk.sha256
           if-no-files-found: error
       - name: Publicar APK com link direto
         if: steps.chave.outputs.configurada == 'true'
@@ -115,6 +118,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: android-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
-          gh release create "$RELEASE_TAG" meu-treino.apk meu-treino.apk.sha256 \
+          # As versões antigas consultam este nome fixo ao baixar uma atualização.
+          cp repique.apk meu-treino.apk
+          sha256sum meu-treino.apk > meu-treino.apk.sha256
+          gh release create "$RELEASE_TAG" repique.apk repique.apk.sha256 meu-treino.apk meu-treino.apk.sha256 \
             --target "$GITHUB_SHA" --latest --title "Repique para Android" \
-            --notes "Instale meu-treino.apk para atualizar para o Repique. Quem usa a versão 2.x pode instalar por cima e manter os treinos. O arquivo .sha256 permite conferir a integridade do download."
+            --notes "Instale repique.apk para atualizar para o Repique. Quem usa a versão 2.x pode instalar por cima e manter os treinos. O arquivo .sha256 permite conferir a integridade do download."
