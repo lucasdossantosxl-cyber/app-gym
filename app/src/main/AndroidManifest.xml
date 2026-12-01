@@ -34,7 +34,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- "Abrir com" e "Compartilhar" para fichas de treino em Markdown, texto ou PDF -->
-            <intent-filter android:label="Importar no Meu Treino">
+            <intent-filter android:label="@string/import_into_app">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:scheme="content"/>
@@ -43,7 +43,7 @@
                 <data android:mimeType="text/plain"/>
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
-            <intent-filter android:label="Importar no Meu Treino">
+            <intent-filter android:label="@string/import_into_app">
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/markdown"/>

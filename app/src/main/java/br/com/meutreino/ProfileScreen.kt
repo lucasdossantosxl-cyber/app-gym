@@ -252,7 +252,7 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
             }
         }
         item(key = "versao") {
-            Text("Cadensolo $version", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = colors.onSurfaceVariant,
+            Text("Repique $version", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }

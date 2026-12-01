@@ -1,6 +1,6 @@
-# Cadensolo
+# Repique
 
-Anteriormente chamado Meu Treino.
+Repique é o diário de treino para Android que antes se chamava **Meu Treino** e **Cadensolo**. O nome vem das batidas rápidas de um tambor e faz referência às repetições de cada série.
 
 Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona sem conta: as rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem. Quem quiser pode criar uma conta para guardar os dados na nuvem e seguir outras pessoas.
 
@@ -22,25 +22,25 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 ## Baixar e instalar
 
-**[Baixar Cadensolo para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
+**[Baixar Repique para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
 
 1. No celular, toque no link e abra o arquivo **meu-treino.apk** depois do download.
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
-3. Abra **Cadensolo** pelo ícone na lista de apps.
+3. Abra **Repique** pelo ícone na lista de apps.
 
 ### Atualizar
 
-O que acontece ao abrir o app depende da versão que está instalada:
+Na versão **2.4**, o app aparece na tela inicial do Android como **Repique**. Se você usa uma versão 2.x, abra o arquivo `meu-treino.apk` e toque em **Atualizar** para levar suas rotinas e seu histórico para a nova versão.
 
 | Versão instalada | O app avisa que há versão nova? | Como atualizar |
 |---|---|---|
-| 2.2 ou mais nova | Sim. Mostra uma notificação e uma faixa na aba Treinar com o botão **Baixar**. | Toque em **Baixar** e instale por cima. Nada é apagado. |
+| 2.2 ou mais nova | Com os avisos ligados, aparece uma faixa na aba Treinar. O Android também pode mostrar uma notificação se você concedeu a permissão. | Toque em **Baixar** e instale por cima. Nada é apagado. |
 | 2.0 ou 2.1 | Não. Essas versões ainda não tinham o aviso. | Baixe pelo link acima, uma única vez, e instale por cima. Nada é apagado. |
 | 1.x | Não. | Desinstale o app antigo e instale o novo. Os registros da 1.x não são transferidos. |
 
 Para ver a versão instalada, abra **⋮ > Backup e atualização** na aba Treinar. Da 2.2 em diante ela também aparece no fim da aba Perfil.
 
-A partir da 2.2, o app consulta a página de publicações deste repositório no GitHub uma vez por dia e sempre que é aberto. A consulta não envia nenhum dado seu. Para desligar o aviso ou procurar na hora, abra **⋮ > Backup e atualização**.
+Depois que o novo APK é publicado, o aviso pode aparecer com o nome antigo do app. A partir da 2.2, o app consulta a página de publicações deste repositório no GitHub uma vez por dia e sempre que é aberto. A consulta não envia nenhum dado seu. Para desligar o aviso ou procurar na hora, abra **⋮ > Backup e atualização**.
 
 Da versão 2.0 em diante o app é assinado com uma chave de release própria, e por isso cada versão nova instala por cima da anterior. A 1.x era assinada com outra chave, e o Android não deixa instalar por cima.
 
@@ -68,7 +68,7 @@ Na primeira vez, você pode pedir uma sugestão de rotina, importar sua ficha ou
 
 ## Importar uma ficha de treino
 
-Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Cadensolo lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
+Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Repique lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
 
 O que ele entende:
 
