@@ -1,4 +1,4 @@
-# Cadensolo
+# Série Feita
 
 Anteriormente chamado Meu Treino.
 
@@ -22,11 +22,11 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 ## Baixar e instalar
 
-**[Baixar Cadensolo para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
+**[Baixar Série Feita para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/meu-treino.apk)**
 
 1. No celular, toque no link e abra o arquivo **meu-treino.apk** depois do download.
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
-3. Abra **Cadensolo** pelo ícone na lista de apps.
+3. Abra **Série Feita** pelo ícone na lista de apps.
 
 ### Atualizar
 
@@ -68,7 +68,7 @@ Na primeira vez, você pode pedir uma sugestão de rotina, importar sua ficha ou
 
 ## Importar uma ficha de treino
 
-Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Cadensolo lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
+Toque em **Importar** e escolha um arquivo **.md**, **.txt** ou **.pdf**, ou cole o texto. Também funciona pelo **Compartilhar** ou **Abrir com** de outro app. O Série Feita lê o conteúdo no próprio aparelho, mostra as rotinas encontradas para você conferir e só então salva.
 
 O que ele entende:
 

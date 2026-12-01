@@ -93,14 +93,14 @@ object Updates {
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL, "Atualizações do app", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Aviso quando sai uma versão nova do Cadensolo"
+                description = "Aviso quando sai uma versão nova do Série Feita"
             })
         val download = PendingIntent.getActivity(context, 2, Intent(Intent.ACTION_VIEW, Uri.parse(APK)),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         runCatching {
             notifications.notify(NOTIFICATION_ID, Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Nova versão do Cadensolo")
+                .setContentTitle("Nova versão do Série Feita")
                 .setContentText("Toque para baixar. Ela instala por cima, sem apagar seus treinos.")
                 .setAutoCancel(true)
                 .setContentIntent(download)

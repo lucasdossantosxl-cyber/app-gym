@@ -1,10 +1,10 @@
-# Aviso de Privacidade do Cadensolo
+# Aviso de Privacidade do Série Feita
 
 Este é o mesmo texto que o app mostra antes da criação de uma conta e em **Perfil > Privacidade**. Versão: novembro de 2026.
 
 ## Quem cuida dos seus dados
 
-O Cadensolo é um projeto de código aberto mantido pelo desenvolvedor do repositório github.com/lucasdossantosxl-cyber/app-gym. Dúvidas e pedidos sobre seus dados podem ser enviados pela página do projeto no GitHub ou por Perfil > Enviar ideia ou problema.
+O Série Feita é um projeto de código aberto mantido pelo desenvolvedor do repositório github.com/lucasdossantosxl-cyber/app-gym. Dúvidas e pedidos sobre seus dados podem ser enviados pela página do projeto no GitHub ou por Perfil > Enviar ideia ou problema.
 
 ## Se você não cria conta
 

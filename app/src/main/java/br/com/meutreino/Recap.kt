@@ -128,7 +128,7 @@ fun List<Session>.recap(from: LocalDate, to: LocalDate, previousFrom: LocalDate,
 
 /** Texto curto da retrospectiva, para compartilhar. */
 fun Recap.shareText(title: String): String = buildString {
-    append("Cadensolo · ").append(title).append('\n')
+    append("Série Feita · ").append(title).append('\n')
     append(if (workouts == 1) "1 treino" else "$workouts treinos").append(" em ")
         .append(if (days == 1) "1 dia" else "$days dias").append('\n')
     if (seconds > 0) append("Tempo treinando: ").append(durationLabel(seconds)).append('\n')
