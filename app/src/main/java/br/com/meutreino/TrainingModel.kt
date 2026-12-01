@@ -69,8 +69,6 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         private set
     var accent by mutableStateOf(accent(prefs.getString("accent", null)))
         private set
-    /** A abertura com o logo aparece uma vez por abertura do app. */
-    var introDone by mutableStateOf(false)
     /** O guia de introdução aparece sozinho só na primeira vez. */
     var guideOpen by mutableStateOf(!prefs.getBoolean("guideSeen", false))
         private set
@@ -514,7 +512,7 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        "Esse arquivo não é um backup válido do Meu Treino."
+        "Esse arquivo não é um backup válido do Cadensolo."
     }
 
     // -------------------------------------------------------------------- apoio
