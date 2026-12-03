@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Repique</string>
     <string name="import_into_app">Importar no Repique</string>
-    <color name="brand_ink">#1A2821</color>
+    <color name="brand_ink">#0E1210</color>
+    <color name="brand_lime">#C6F25A</color>
 </resources>

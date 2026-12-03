@@ -111,6 +111,8 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     /** Registro do histórico em edição. */
     var recordDraft by mutableStateOf<WorkoutDraft?>(null)
     var importState by mutableStateOf<ImportState?>(null)
+    /** Histórico de outro app lido de um CSV, esperando a confirmação para entrar no app. */
+    var historyImport by mutableStateOf<HistoryPreview?>(null)
     var message by mutableStateOf("")
     var defaultRest by mutableIntStateOf(prefs.getInt("rest", 90).coerceIn(5, RestTimer.MAX_SECONDS))
         private set
@@ -277,8 +279,12 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
             message = "Conclua ou descarte o treino em andamento antes de começar outro."
             return
         }
-        activeWorkout = WorkoutDraft(routineId = item?.routine?.id, name = item?.routine?.name ?: "Treino avulso",
-            entries = item?.exercises.orEmpty().map(::blankEntry))
+        val draft = WorkoutDraft(routineId = item?.routine?.id, name = item?.routine?.name ?: "Treino avulso")
+        val history = sessions.value
+        // quem aqueceu neste exercício da última vez já encontra as séries de aquecimento prontas
+        activeWorkout = draft.copy(entries = item?.exercises.orEmpty().map { exercise ->
+            blankEntry(exercise, history.previous(exercise, draft)?.sets?.takeWhile { it.warmup }?.size ?: 0)
+        })
         workoutOpen = true
     }
 
@@ -418,11 +424,22 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     fun importFile(uri: Uri) {
         importState = ImportState(source = "Lendo arquivo…", loading = true)
         viewModelScope.launch {
+            var history: HistoryPreview? = null
             importState = withContext(Dispatchers.IO) {
                 val name = PlanFile.name(app, uri)
                 try {
                     val text = PlanFile.read(app, uri)
                     if (Backup.looksLikeBackup(text)) ImportState(name, error = restoreBackup(text))
+                    else if (HistoryImport.looksLikeHistory(text)) {
+                        val taken = dao.allWorkouts().map { it.date.localDate() }.toSet()
+                        val preview = HistoryImport.parse(text, name, catalog, taken)
+                        if (preview == null || (preview.workouts.isEmpty() && preview.skipped == 0)) {
+                            ImportState(name, error = "Não encontrei treinos neste arquivo.")
+                        } else {
+                            history = preview
+                            ImportState(name, loading = true)
+                        }
+                    }
                     else parsed(name, text)
                 } catch (error: PlanFileException) {
                     ImportState(name, error = error.message.orEmpty())
@@ -431,6 +448,11 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
                 } catch (_: Exception) {
                     ImportState(name, error = "Não foi possível ler o arquivo.")
                 }
+            }
+            // o histórico de outro app é confirmado em um diálogo, sem passar pela tela de fichas
+            history?.let {
+                historyImport = it
+                importState = null
             }
             // um backup restaurado não tem prévia para mostrar
             importState?.takeIf { it.error.startsWith("Backup") }?.let {
@@ -452,6 +474,19 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
         val plan = PlanParser.parse(text, catalog)
         return ImportState(source, routines = plan.routines, ignored = plan.ignored,
             error = if (plan.routines.isEmpty()) "Não encontrei exercícios nesse conteúdo." else "")
+    }
+
+    /** Grava os treinos do histórico importado. Dias que já tinham treino ficaram de fora na leitura. */
+    fun saveHistory() {
+        val preview = historyImport ?: return
+        persist {
+            for (workout in preview.workouts) {
+                dao.add(Workout(0, null, workout.name, workout.date, workout.entries.encodeEntries(), workout.seconds, 0, workout.note))
+            }
+            historyImport = null
+            tab = Tab.History
+            message = if (preview.workouts.size == 1) "1 treino importado." else "${preview.workouts.size} treinos importados."
+        }
     }
 
     fun saveImport() {
@@ -727,8 +762,9 @@ class TrainingModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
-fun blankEntry(exercise: Exercise) = Entry(exercise,
-    List(if (exercise.cardio) 1 else exercise.sets.toIntOrNull()?.coerceIn(1, 100) ?: 1) { SetEntry() })
+fun blankEntry(exercise: Exercise, warmups: Int = 0) = Entry(exercise,
+    List(if (exercise.cardio) 0 else warmups.coerceIn(0, 5)) { SetEntry(kind = SetKind.Warmup.key) } +
+        List(if (exercise.cardio) 1 else exercise.sets.toIntOrNull()?.coerceIn(1, 100) ?: 1) { SetEntry() })
 
 private fun trimmed(exercise: Exercise) = exercise.copy(name = exercise.name.trim(),
     unit = exercise.unit.trim().ifEmpty { if (exercise.cardio) "km" else "kg" }, note = exercise.note.trim(),

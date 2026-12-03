@@ -8,11 +8,17 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 O link baixa a última versão publicada. [Como instalar ou atualizar](#baixar-e-instalar)
 
-## Novidades da versão 2.5.0
+## Novidades da versão 3.0.0
 
-- Veja o volume levantado enquanto confirma as séries do treino.
-- Receba um aviso ao superar sua maior carga no mesmo exercício, variação e unidade.
-- Em **Histórico → Resumo**, escolha um mês no calendário para ver as séries por grupo muscular.
+- **Visual novo.** Logo novo, fundo neutro quase preto, destaque em verde-limão, títulos mais firmes e números de largura fixa. Os temas preto e claro e as outras cores de destaque continuam em **Perfil > Tema**.
+- **Tipos de série.** Toque no número da série para marcar aquecimento, drop set ou série até a falha, anotar o esforço (RPE de 6 a 10) ou remover só aquela série. O aquecimento não entra no volume, nos recordes nem na progressão de carga, e volta pronto no treino seguinte.
+- **Comparação série a série.** Ao concluir uma série, uma seta mostra se ela ficou acima, igual ou abaixo da mesma série do treino anterior.
+- **Mais recordes.** Além da maior carga, o app avisa quando você bate o 1RM estimado ou faz mais repetições com uma carga que já usou. A tela de conclusão lista os recordes do treino ao lado de duração, volume e séries.
+- **Anilhas na barra.** No menu **⋮** do exercício, veja quais anilhas colocar de cada lado para chegar à carga.
+- **Mapa de atividade.** O Perfil mostra as semanas seguidas com treino e um mapa dos últimos seis meses, mais forte nos dias de maior volume.
+- **Trazer o histórico de outro app.** **Importar** agora também lê o arquivo `.csv` exportado por Strong, Hevy, FitNotes e apps parecidos.
+
+Atualizar da 2.x mantém rotinas, histórico e conta. O formato dos dados é o mesmo, com campos novos opcionais.
 
 ## Telas do app
 
@@ -26,7 +32,7 @@ O link baixa a última versão publicada. [Como instalar ou atualizar](#baixar-e
 
 | Abertura | Perfil e estatísticas | Medidas e peso | Calendário |
 |---|---|---|---|
-| ![Tela de abertura da versão anterior](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
+| ![Tela de boas-vindas com o logo novo](docs/tela-abertura.jpg) | ![Perfil com painel de estatísticas](docs/tela-perfil.jpg) | ![Evolução do peso](docs/tela-medidas.jpg) | ![Calendário com lembrete marcado](docs/tela-calendario.jpg) |
 
 | Criar conta | Perfil de outra pessoa |
 |---|---|
@@ -105,15 +111,28 @@ O que ele entende:
 - Nomes são comparados com a biblioteca: "Supino reto", "supino reto com barra" e "SUPINO" viram o mesmo exercício, com foto. "Tríceps corda unilateral" vira o tríceps na corda com a variação "unilateral". O que não for reconhecido entra como exercício seu, sem foto.
 - PDFs precisam ter texto selecionável. Fichas escaneadas como imagem não são lidas. O limite é de 8 MB e 40 páginas.
 
+## Trazer o histórico de outro app
+
+Em **Importar > Histórico de outro app (.csv)**, escolha o arquivo exportado pelo app que você usava. O Repique reconhece as colunas pelo cabeçalho e foi testado com os formatos do Strong, do Hevy e do FitNotes; outros arquivos com data, exercício, carga e repetições por linha também funcionam.
+
+- Antes de gravar, o app mostra quantos treinos e séries encontrou e o intervalo de datas.
+- Dias que já têm treino no Repique ficam de fora, então importar o mesmo arquivo duas vezes não duplica nada.
+- Aquecimento, drop set, série até a falha e RPE são mantidos quando o arquivo traz essa informação. Cargas em libras entram em lb.
+- Exercícios com nome igual a um da biblioteca ganham foto e instruções. Os outros entram com o nome do arquivo, e você pode editar depois no histórico.
+
 ## Durante o treino
 
 - Toque em **Iniciar** na rotina ou em **Iniciar treino vazio**. Cada série mostra apagados os valores sugeridos: a carga e as repetições do último treino, ou a carga maior quando você bateu a meta.
 - Toque em **✓** para concluir a série. Se os campos estiverem vazios, o app usa os valores sugeridos. Para registrar outro valor, digite antes de concluir.
-- O topo acompanha as séries confirmadas e o volume levantado (carga × repetições). Libras são convertidas para kg. Séries em placas e cardio entram só na contagem. Ao superar sua maior carga em uma série confirmada, aparece **Novo recorde de carga** no exercício. Cada variação e unidade tem seu próprio recorde.
+- O topo acompanha as séries confirmadas e o volume levantado (carga × repetições). Libras são convertidas para kg. Séries em placas e cardio entram só na contagem.
+- Ao superar uma marca em uma série confirmada, aparece **Novo recorde** no exercício: maior carga, maior 1RM estimado ou mais repetições com uma carga já usada. Cada variação e unidade tem seus próprios recordes, e o primeiro treino de um exercício não conta como recorde.
+- Toque no **número da série** para escolher o tipo (normal, aquecimento, drop set ou até a falha), anotar o esforço percebido (RPE) ou remover a série. O aquecimento aparece com a letra **A**, fica fora do volume, dos recordes e da progressão, e já vem pronto na próxima vez que você fizer o exercício. O drop set (**D**) conta no volume, mas não na progressão.
+- Depois de concluir, a série mostra uma seta: para cima se a carga subiu (ou, com a mesma carga, as repetições), um sinal de igual se repetiu e para baixo se caiu, sempre em relação à mesma série do treino anterior.
+- **Anilhas na barra**, no menu **⋮** do exercício, calcula as anilhas de cada lado para a carga, com barras de 20, 15, 10 e 7 kg ou sem barra, usando anilhas de 25 a 1,25 kg.
 - A seta no canto superior recolhe o treino. Uma faixa no rodapé leva de volta a ele enquanto você consulta o histórico ou a biblioteca.
 - O treino em andamento é salvo a cada alteração e continua lá se o app for fechado.
 - Em cardio, cada atividade tem minutos, distância, velocidade (ou nível do aparelho) e calorias. Só os minutos são obrigatórios.
-- Toque em **Concluir** para ver o resumo, dar de uma a cinco estrelas ao treino e escrever uma anotação. A avaliação e a anotação aparecem no histórico.
+- Toque em **Concluir** para ver duração, volume, séries e os recordes do treino, dar de uma a cinco estrelas ao treino e escrever uma anotação. A avaliação e a anotação aparecem no histórico.
 - Dá para concluir com séries em branco ou sem nenhuma série: o que estiver vazio ou incompleto fica de fora, e o treino é salvo com a data, a duração e a avaliação.
 - **Encerrar sem salvar**, na mesma tela e no fim da lista de exercícios, descarta o treino sem registrar nada.
 
@@ -155,6 +174,8 @@ Em um exercício da biblioteca, **Trocar o vídeo ou anotar** escolhe o vídeo q
 
 A aba **Perfil** guarda nome, foto, uma frase sobre você, sexo, data de nascimento e altura. Tudo é opcional.
 
+No topo, o app mostra há quantas **semanas seguidas** você treina (uma semana conta com pelo menos um treino, e a semana corrente só quebra a sequência depois de terminar vazia) e o **mapa de atividade** dos últimos seis meses, com um quadrado por dia.
+
 O painel de **Estatísticas** tem filtro de período (30 dias, 3 meses, 6 meses, 1 ano ou tudo) e mostra treinos, duração, volume, repetições e séries, exercícios diferentes e novos, e cardio. O gráfico de barras mostra treinos, duração, volume ou repetições por semana ou por mês. Toque em uma barra para ver o valor.
 
 No mesmo lugar ficam o **Tema** (escuro, preto ou claro, com cinco cores de destaque), **Baixar meus dados** e **Privacidade**.
@@ -169,7 +190,7 @@ Em **Perfil > Calendário e lembretes**, os dias treinados aparecem preenchidos 
 
 ### Baixar meus dados
 
-**Perfil > Baixar meus dados** salva os treinos e as medidas em planilhas `.csv`, que abrem no Excel e no Google Planilhas, ou o backup completo em `.json`.
+**Perfil > Baixar meus dados** salva os treinos e as medidas em planilhas `.csv`, que abrem no Excel e no Google Planilhas, ou o backup completo em `.json`. A planilha de treinos traz o tipo de cada série e o esforço anotado.
 
 ### Privacidade
 
@@ -215,7 +236,7 @@ Use JDK 17 e o Android SDK configurado em `ANDROID_HOME` ou em `local.properties
 ./gradlew :app:assembleDebug
 ```
 
-Os testes rodam na JVM, sem aparelho: empacotamento do backup para a nuvem, números do perfil público, progressão de carga, leitura de fichas, descanso, cronômetro, retrospectiva, estatísticas por período, medidas, lembretes, sugestão de rotinas, exportação, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
+Os testes rodam na JVM, sem aparelho: empacotamento do backup para a nuvem, números do perfil público, progressão de carga, tipos de série, recordes, comparação entre séries, sequência de semanas, mapa de atividade, anilhas, importação de histórico em CSV, leitura de fichas, descanso, cronômetro, retrospectiva, estatísticas por período, medidas, lembretes, sugestão de rotinas, exportação, biblioteca de exercícios e variações, migração do banco desde a versão 1 e backup.
 
 ### Assinatura e publicação
 
@@ -269,4 +290,5 @@ python3 tools/gerar_catalogo.py /tmp/catalogo
 
 - Fotos dos exercícios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), em domínio público (Unlicense). Nomes e descrições em português são deste projeto.
 - Leitura de PDF: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), licença Apache 2.0.
-- Ideias de interface vieram de [Workeeper](https://github.com/stslex/Workeeper), [Ember](https://github.com/lukr-99/workout-tracker), [openGym](https://github.com/DuarteSantos8/openGym) e [Eina](https://github.com/Gnottero/Eina). Nenhum código desses projetos foi copiado.
+- A versão 3.0.0 usou o [openGym](https://github.com/DuarteSantos8/openGym) como referência de qualidade: tipos de série, comparação série a série, recordes ao vivo, anilhas, mapa de atividade, importação por cabeçalho de CSV e a direção do visual. Tudo foi reescrito do zero em Kotlin para este app. Nenhum código, texto de exercício, imagem, nome ou logo do openGym foi copiado, porque o código dele é AGPL-3.0 e as mídias têm licença própria.
+- Outras ideias de interface vieram de [Workeeper](https://github.com/stslex/Workeeper), [Ember](https://github.com/lukr-99/workout-tracker) e [Eina](https://github.com/Gnottero/Eina). Nenhum código desses projetos foi copiado.

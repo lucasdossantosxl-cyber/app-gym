@@ -118,9 +118,9 @@ class CoachTest {
         val lines = Export.workouts(sessions, zone).removePrefix("\uFEFF").trim().lines()
         assertEquals(5, lines.size)
         assertTrue(lines[0].startsWith("data;hora;treino;"))
-        assertEquals("2026-11-26;18:30;Só presença;;;;;;;;;;;;;", lines[1])
+        assertEquals("2026-11-26;18:30;Só presença;;;;;;;;;;;;;;;", lines[1])
         // texto com ";" vai entre aspas e o que parece fórmula ganha apóstrofo
-        assertEquals("2026-11-27;18:30;Treino A;60;4;'=cuidado;\"Supino; reto\";forca;1;50;kg;10;;;;", lines[2])
-        assertEquals("2026-11-27;18:30;Treino A;60;4;'=cuidado;Esteira;cardio;1;;;;20;3;9;210", lines[4])
+        assertEquals("2026-11-27;18:30;Treino A;60;4;'=cuidado;\"Supino; reto\";forca;1;50;kg;10;;;;;normal;", lines[2])
+        assertEquals("2026-11-27;18:30;Treino A;60;4;'=cuidado;Esteira;cardio;1;;;;20;3;9;210;;", lines[4])
     }
 }

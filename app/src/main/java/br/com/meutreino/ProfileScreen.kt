@@ -156,6 +156,7 @@ fun ProfileScreen(model: TrainingModel, sessions: List<Session>, onExport: () ->
                 }
             }
         }
+        if (sessions.isNotEmpty()) item(key = "sequencia") { ActivityPanel(sessions, today) }
         item(key = "periodo") {
             Text("Estatísticas", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {

@@ -54,31 +54,31 @@ import kotlinx.coroutines.withContext
 
 /** Tema padrão: escuro com destaque verde. Os outros temas ficam em Theme.kt. */
 val AppColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFFD7EAAF),
-    onPrimary = Color(0xFF1D2F1B),
-    primaryContainer = Color(0xFF334A32),
-    onPrimaryContainer = Color(0xFFE1EED4),
-    secondary = Color(0xFFB5C9A8),
-    onSecondary = Color(0xFF1D2F1B),
-    secondaryContainer = Color(0xFF243B2F),
-    onSecondaryContainer = Color(0xFFCDEBD8),
+    primary = Color(0xFFC6F25A),
+    onPrimary = Color(0xFF131A06),
+    primaryContainer = Color(0xFF2B3A12),
+    onPrimaryContainer = Color(0xFFE4F5B8),
+    secondary = Color(0xFFB7C4A2),
+    onSecondary = Color(0xFF1A2110),
+    secondaryContainer = Color(0xFF242A1F),
+    onSecondaryContainer = Color(0xFFD6E0C6),
     tertiary = Color(0xFFFFD27A),
     onTertiary = Color(0xFF3B2A00),
-    tertiaryContainer = Color(0xFF4A3A12),
+    tertiaryContainer = Color(0xFF453610),
     onTertiaryContainer = Color(0xFFFFE2A8),
-    background = Color(0xFF0E1512),
-    onBackground = Color(0xFFE4EDE7),
-    surface = Color(0xFF0E1512),
-    onSurface = Color(0xFFE4EDE7),
-    surfaceVariant = Color(0xFF24332C),
-    onSurfaceVariant = Color(0xFFA9B8AF),
-    surfaceContainerLowest = Color(0xFF0A100D),
-    surfaceContainerLow = Color(0xFF131B17),
-    surfaceContainer = Color(0xFF17211C),
-    surfaceContainerHigh = Color(0xFF1D2A24),
-    surfaceContainerHighest = Color(0xFF24332C),
-    outline = Color(0xFF6B7D73),
-    outlineVariant = Color(0xFF2E3D36),
+    background = Color(0xFF0B0D0C),
+    onBackground = Color(0xFFF1F4F2),
+    surface = Color(0xFF0B0D0C),
+    onSurface = Color(0xFFF1F4F2),
+    surfaceVariant = Color(0xFF262A28),
+    onSurfaceVariant = Color(0xFFA5ADA8),
+    surfaceContainerLowest = Color(0xFF070808),
+    surfaceContainerLow = Color(0xFF111312),
+    surfaceContainer = Color(0xFF161918),
+    surfaceContainerHigh = Color(0xFF1D211F),
+    surfaceContainerHighest = Color(0xFF262A28),
+    outline = Color(0xFF707973),
+    outlineVariant = Color(0xFF2B302D),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF5C1A16),
@@ -187,7 +187,7 @@ fun Field(
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(20.dp)) {
+        shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }

@@ -122,7 +122,8 @@ fun HomeScreen(
                         Text("Importar")
                     }
                     DropdownMenu(expanded = importMenu, onDismissRequest = { importMenu = false }) {
-                        DropdownMenuItem(text = { Text("Arquivo .md, .txt ou .pdf") }, onClick = { importMenu = false; onPickPlan() })
+                        DropdownMenuItem(text = { Text("Plano de treino (.md, .txt ou .pdf)") }, onClick = { importMenu = false; onPickPlan() })
+                        DropdownMenuItem(text = { Text("Histórico de outro app (.csv)") }, onClick = { importMenu = false; onPickPlan() })
                         DropdownMenuItem(text = { Text("Colar texto") }, onClick = { importMenu = false; pasting = true })
                     }
                 }

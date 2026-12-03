@@ -36,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -76,7 +78,8 @@ class MainActivity : ComponentActivity() {
                 val style = if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(style, style)
             }
-            MaterialTheme(colorScheme = remember(model.themeMode, model.accent) { appColors(model.themeMode, model.accent) }) {
+            MaterialTheme(colorScheme = remember(model.themeMode, model.accent) { appColors(model.themeMode, model.accent) },
+                typography = AppType, shapes = AppShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { TrainingApp(model) }
             }
         }
@@ -188,6 +191,20 @@ private fun TrainingApp(model: TrainingModel) {
                 onRestore = { pickBackup.launch(backupTypes) })
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+        model.historyImport?.let { preview ->
+            val days = if (preview.skipped == 1) "1 dia do arquivo já tem treino no app e fica de fora."
+                else "${preview.skipped} dias do arquivo já têm treino no app e ficam de fora."
+            if (preview.workouts.isEmpty()) Confirm("Nada novo para importar", days, confirm = "Fechar",
+                onConfirm = { model.historyImport = null }, onDismiss = { model.historyImport = null }, dismiss = "Cancelar",
+                destructive = false)
+            else Confirm("Importar histórico?",
+                (if (preview.workouts.size == 1) "1 treino" else "${preview.workouts.size} treinos") +
+                    " com ${preview.sets} séries, de ${preview.workouts.first().date.localDate().longLabel()} a " +
+                    "${preview.workouts.last().date.localDate().longLabel()}." + (if (preview.skipped > 0) " $days" else "") +
+                    " Exercícios que não existem na biblioteca entram com o nome do arquivo.",
+                confirm = "Importar", onConfirm = { model.saveHistory() }, onDismiss = { model.historyImport = null },
+                destructive = false)
+        }
         if (welcomeCoach) CoachSheet(model, onDismiss = { welcomeCoach = false })
     }
 }
@@ -204,17 +221,24 @@ private fun Tabs(
             Column {
                 RestBar(model)
                 if (active != null) ActiveBanner(active) { model.workoutOpen = true }
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    NavigationBarItem(selected = model.tab == Tab.Train, onClick = { model.tab = Tab.Train },
-                        icon = { Icon(Icons.Filled.FitnessCenter, null) }, label = { Text("Treinar") })
-                    NavigationBarItem(selected = model.tab == Tab.History, onClick = { model.tab = Tab.History },
-                        icon = { Icon(Icons.Filled.History, null) }, label = { Text("Histórico") })
-                    NavigationBarItem(selected = model.tab == Tab.Stopwatch, onClick = { model.tab = Tab.Stopwatch },
-                        icon = { Icon(Icons.Filled.Timer, null) }, label = { Text("Cronômetro") })
-                    NavigationBarItem(selected = model.tab == Tab.Library, onClick = { model.tab = Tab.Library },
-                        icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, label = { Text("Exercícios") })
-                    NavigationBarItem(selected = model.tab == Tab.Profile, onClick = { model.tab = Tab.Profile },
-                        icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Perfil") })
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
+                    val items = listOf(
+                        Triple(Tab.Train, Icons.Filled.FitnessCenter, "Treinar"),
+                        Triple(Tab.History, Icons.Filled.History, "Histórico"),
+                        Triple(Tab.Stopwatch, Icons.Filled.Timer, "Cronômetro"),
+                        Triple(Tab.Library, Icons.AutoMirrored.Filled.MenuBook, "Exercícios"),
+                        Triple(Tab.Profile, Icons.Filled.Person, "Perfil"))
+                    val colors = MaterialTheme.colorScheme
+                    items.forEach { (tab, icon, label) ->
+                        NavigationBarItem(selected = model.tab == tab, onClick = { model.tab = tab },
+                            icon = { Icon(icon, null) },
+                            label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = colors.onPrimary, indicatorColor = colors.primary,
+                                selectedTextColor = colors.onSurface, unselectedIconColor = colors.onSurfaceVariant,
+                                unselectedTextColor = colors.onSurfaceVariant))
+                    }
                 }
             }
         }

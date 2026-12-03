@@ -22,7 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
@@ -82,8 +87,8 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
     var finishing by remember { mutableStateOf(false) }
     val custom = remember(sessions) { sessions.customExercises() }
     val uniqueIds = draft.entries.map { it.exercise.id }.distinct().size == draft.entries.size
-    val bestLoads = remember(live, sessions, draft.date) {
-        if (live) sessions.bestLoadsBefore(draft.date) else emptyMap()
+    val bests = remember(live, sessions, draft.date) {
+        if (live) sessions.bestsBefore(draft.date) else emptyMap()
     }
     val completed = remember(live, draft.entries) {
         if (live) draft.entries.map { it.completedSets() } else emptyList()
@@ -162,8 +167,8 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
                     val previous = remember(sessions, exercise.key(), exercise.unit, exercise.cardio, draft.id, draft.date) {
                         sessions.previous(exercise, draft)
                     }
-                    val record = if (live) completed[index].loadRecord(bestLoads[exercise.historyKey()]) else null
-                    ExerciseCard(entry, previous, record, live, model.restFor(exercise), index > 0, index < draft.entries.lastIndex,
+                    val records = if (live) completed[index].records(bests[exercise.historyKey()]) else emptyList()
+                    ExerciseCard(entry, previous, records, live, model.restFor(exercise), index > 0, index < draft.entries.lastIndex,
                         onChange = { change(draft.copy(entries = draft.entries.replacing(index, it))) },
                         onDone = { model.startRest(model.restFor(exercise), exercise.name) },
                         onRemove = { change(draft.copy(entries = draft.entries.removing(index))) },
@@ -189,7 +194,9 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
 
         if (picking) {
             ExercisePicker(model, custom,
-                onAdd = { added -> change(draft.copy(entries = draft.entries + added.map { blankEntry(it.copy(id = newId())) })) },
+                onAdd = { added -> change(draft.copy(entries = draft.entries + added.map { exercise ->
+                    blankEntry(exercise.copy(id = newId()), sessions.previous(exercise, draft)?.sets?.takeWhile { it.warmup }?.size ?: 0)
+                })) },
                 onDismiss = { picking = false })
         }
     }
@@ -217,7 +224,7 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
         }, onDismiss = { variantFor = null })
     }
     if (finishing && live) {
-        FinishSheet(model, onDiscard = { finishing = false; confirm = true }, onDismiss = { finishing = false })
+        FinishSheet(model, sessions, onDiscard = { finishing = false; confirm = true }, onDismiss = { finishing = false })
     }
     restFor?.let { index ->
         val entry = draft.entries.getOrNull(index)
@@ -253,7 +260,7 @@ private fun Elapsed(start: Long) {
 
 @Composable
 private fun ExerciseCard(
-    entry: Entry, previous: Entry?, record: BigDecimal?, live: Boolean, rest: Int, canMoveUp: Boolean, canMoveDown: Boolean,
+    entry: Entry, previous: Entry?, records: List<Record>, live: Boolean, rest: Int, canMoveUp: Boolean, canMoveDown: Boolean,
     onChange: (Entry) -> Unit, onDone: () -> Unit, onRemove: () -> Unit, onMove: (Int) -> Unit,
     onInfo: () -> Unit, onRest: () -> Unit, onVariant: () -> Unit
 ) {
@@ -261,6 +268,8 @@ private fun ExerciseCard(
     val colors = MaterialTheme.colorScheme
     val hint = remember(exercise, previous) { suggestion(exercise, previous) }
     var menu by remember { mutableStateOf(false) }
+    var plateFor by remember { mutableStateOf<String?>(null) }
+    plateFor?.let { PlateSheet(it, onDismiss = { plateFor = null }) }
 
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -281,6 +290,12 @@ private fun ExerciseCard(
                     if (!exercise.cardio) DropdownMenuItem(
                         text = { Text(if (exercise.variant.isBlank()) "Variação" else "Variação: ${exercise.variant}") },
                         onClick = { menu = false; onVariant() })
+                    if (!exercise.cardio && exercise.unit.equals("kg", true)) DropdownMenuItem(text = { Text("Anilhas na barra") },
+                        onClick = {
+                            menu = false
+                            plateFor = entry.sets.lastOrNull { it.done && it.first.isNotBlank() }?.first
+                                ?: entry.sets.firstOrNull { it.first.isNotBlank() }?.first ?: hint?.load.orEmpty()
+                        })
                     if (canMoveUp) DropdownMenuItem(text = { Text("Mover para cima") }, onClick = { menu = false; onMove(-1) })
                     if (canMoveDown) DropdownMenuItem(text = { Text("Mover para baixo") }, onClick = { menu = false; onMove(1) })
                     DropdownMenuItem(text = { Text("Remover exercício", color = colors.error) },
@@ -289,10 +304,13 @@ private fun ExerciseCard(
             }
         }
 
-        if (record != null) {
-            Text("Novo recorde de carga · ${record.plain()} ${exercise.unit}",
-                modifier = Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall,
-                color = colors.tertiary)
+        if (records.isNotEmpty()) {
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.EmojiEvents, null, Modifier.size(18.dp), tint = colors.tertiary)
+                Spacer(Modifier.width(6.dp))
+                Text("Novo recorde · " + records.joinToString(" · ") { "${it.label} ${it.value}" },
+                    style = MaterialTheme.typography.titleSmall, color = colors.tertiary)
+            }
         } else if (hint?.increase == true) {
             Surface(color = colors.tertiaryContainer, shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -317,28 +335,94 @@ private fun ExerciseCard(
             if (live) Spacer(Modifier.width(54.dp))
         }
         entry.sets.forEachIndexed { row, set ->
-            val before = previous?.sets?.let { it.getOrNull(row) ?: it.lastOrNull() }
-            val firstHint = if (exercise.cardio) before?.first.orEmpty() else hint?.load ?: before?.first.orEmpty()
+            // aquecimento compara com aquecimento e série de trabalho com série de trabalho, cada uma na sua ordem
+            val before = previous?.sets?.filter { it.warmup == set.warmup }?.let { pool ->
+                pool.getOrNull(entry.sets.take(row).count { it.warmup == set.warmup }) ?: pool.lastOrNull()
+            }
+            val kind = SetKind.of(set.kind)
+            // aquecimento e drop set repetem o que foi feito antes; a sugestão de carga vale para as séries de trabalho
+            val side = kind == SetKind.Warmup || kind == SetKind.Drop
+            val firstHint = if (exercise.cardio || side) before?.first.orEmpty() else hint?.load ?: before?.first.orEmpty()
             val secondHint = when {
-                exercise.cardio -> before?.second.orEmpty()
+                exercise.cardio || side -> before?.second.orEmpty()
                 hint?.increase == true -> hint.reps
                 else -> before?.second ?: hint?.reps.orEmpty()
             }
             val update = { changed: SetEntry -> onChange(entry.copy(sets = entry.sets.replacing(row, changed))) }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(40.dp), contentAlignment = Alignment.CenterStart) {
-                    Box(Modifier.size(30.dp).clip(CircleShape)
-                        .background(if (set.done) colors.primary else colors.surfaceContainerHighest),
+                    var setMenu by remember { mutableStateOf(false) }
+                    val special = kind != SetKind.Normal && !exercise.cardio
+                    Box(Modifier.size(32.dp).clip(CircleShape)
+                        .background(when {
+                            set.done -> colors.primary
+                            special -> colors.tertiaryContainer
+                            else -> colors.surfaceContainerHighest
+                        })
+                        .clickable(enabled = !exercise.cardio, onClickLabel = "Tipo da série ${row + 1}") { setMenu = true },
                         contentAlignment = Alignment.Center) {
-                        Text("${row + 1}", style = MaterialTheme.typography.labelLarge,
-                            color = if (set.done) colors.onPrimary else colors.onSurfaceVariant)
+                        // o aquecimento não entra na numeração das séries de trabalho
+                        Text(if (special || exercise.cardio) kind.short.ifEmpty { "${row + 1}" }
+                            else "${entry.sets.take(row + 1).count { !it.warmup }}", style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = when {
+                                set.done -> colors.onPrimary
+                                special -> colors.onTertiaryContainer
+                                else -> colors.onSurfaceVariant
+                            })
+                    }
+                    DropdownMenu(expanded = setMenu, onDismissRequest = { setMenu = false }) {
+                        SetKind.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(option.label, fontWeight = if (option == kind) FontWeight.Bold else FontWeight.Normal)
+                                        Text(option.hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
+                                },
+                                leadingIcon = {
+                                    if (option == kind) Icon(Icons.Filled.Check, null) else Spacer(Modifier.size(24.dp))
+                                },
+                                onClick = { setMenu = false; update(set.copy(kind = option.key)) })
+                        }
+                        HorizontalDivider()
+                        Text("Esforço (RPE)", Modifier.padding(start = 12.dp, top = 8.dp),
+                            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                            listOf("6", "7", "8", "9", "10").forEach { level ->
+                                val on = set.effort == level
+                                Surface(onClick = { setMenu = false; update(set.copy(effort = if (on) "" else level)) },
+                                    shape = CircleShape, color = if (on) colors.primary else colors.surfaceContainerHighest,
+                                    modifier = Modifier.padding(horizontal = 3.dp).size(40.dp).semantics {
+                                        contentDescription = "Esforço $level de 10"
+                                    }) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(level, color = if (on) colors.onPrimary else colors.onSurface,
+                                            style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            }
+                        }
+                        if (entry.sets.size > 1) {
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("Remover esta série", color = colors.error) },
+                                onClick = { setMenu = false; onChange(entry.copy(sets = entry.sets.removing(row))) })
+                        }
                     }
                 }
                 NumberBox(set.first, { update(set.copy(first = it)) }, firstHint, Modifier.weight(1f), decimal = true,
                     highlighted = set.done)
                 Spacer(Modifier.width(8.dp))
-                NumberBox(set.second, { update(set.copy(second = it)) }, secondHint, Modifier.weight(1f),
-                    decimal = exercise.cardio, highlighted = set.done)
+                Box(Modifier.weight(1f)) {
+                    NumberBox(set.second, { update(set.copy(second = it)) }, secondHint, Modifier.fillMaxWidth(),
+                        decimal = exercise.cardio, highlighted = set.done)
+                    val change = if (set.done && !exercise.cardio) trend(set, before) else null
+                    if (change != null) TrendMark(change, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
+                    else if (set.effort.isNotBlank()) Text("RPE ${set.effort}",
+                        Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (set.done) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                }
                 if (live) {
                     Spacer(Modifier.width(8.dp))
                     Surface(onClick = {
@@ -399,6 +483,18 @@ private fun ExerciseCard(
     }
 }
 
+/** Seta que compara a série com a mesma série do treino anterior. A forma muda junto com a cor. */
+@Composable
+private fun TrendMark(trend: Trend, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val (icon, text, tint) = when (trend) {
+        Trend.Up -> Triple(Icons.Filled.ArrowUpward, "Melhor que no treino anterior", colors.primary)
+        Trend.Down -> Triple(Icons.Filled.ArrowDownward, "Abaixo do treino anterior", colors.error)
+        Trend.Same -> Triple(Icons.Filled.DragHandle, "Igual ao treino anterior", colors.onPrimaryContainer)
+    }
+    Icon(icon, text, modifier.size(16.dp), tint = tint)
+}
+
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -422,23 +518,57 @@ fun RatingStars(rating: Int, onChange: ((Int) -> Unit)?, modifier: Modifier = Mo
     }
 }
 
+@Composable
+private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier, strong: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier, color = if (strong) colors.tertiaryContainer else colors.surfaceContainerHigh, shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium,
+                color = if (strong) colors.onTertiaryContainer else colors.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold,
+                color = if (strong) colors.onTertiaryContainer else colors.onSurface, maxLines = 1)
+        }
+    }
+}
+
 /** Folha de conclusão: resumo do que será salvo, avaliação do treino e a opção de encerrar sem salvar. */
 @Composable
-private fun FinishSheet(model: TrainingModel, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+private fun FinishSheet(model: TrainingModel, sessions: List<Session>, onDiscard: () -> Unit, onDismiss: () -> Unit) {
     val preview = remember { model.finishPreview() } ?: return
     var rating by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
     val volume = remember(preview) { preview.entries.volumeKg() }
+    val records = remember(preview, sessions) {
+        val bests = sessions.bestsBefore(model.activeWorkout?.date ?: Long.MAX_VALUE)
+        preview.entries.flatMap { it.records(bests[it.exercise.historyKey()]) }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
             .padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Concluir treino", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(listOfNotNull(
-                durationLabel(preview.seconds).ifEmpty { "0 s" },
-                if (preview.sets == 1) "1 série" else "${preview.sets} séries",
-                volume.takeIf { it.signum() > 0 }?.let { "${it.pretty()} kg no total" }
-            ).joinToString(" · "), color = colors.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryTile("Duração", durationLabel(preview.seconds).ifEmpty { "0 s" }, Modifier.weight(1f))
+                SummaryTile("Volume", if (volume.signum() > 0) "${volume.pretty()} kg" else "–", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryTile("Séries", preview.sets.toString(), Modifier.weight(1f))
+                SummaryTile("Recordes", records.size.toString(), Modifier.weight(1f), strong = records.isNotEmpty())
+            }
+            if (records.isNotEmpty()) Panel {
+                records.forEach { record ->
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.EmojiEvents, null, Modifier.size(18.dp), tint = colors.tertiary)
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(record.exercise, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${record.label}: ${record.value}", style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             if (preview.sets == 0) {
                 Text("Nenhuma série foi preenchida. O treino fica salvo só com a data, a duração e a sua avaliação.",
                     color = colors.onSurfaceVariant)
