@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
 import kotlinx.coroutines.delay
 
 /**
@@ -81,6 +82,12 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
     var finishing by remember { mutableStateOf(false) }
     val custom = remember(sessions) { sessions.customExercises() }
     val uniqueIds = draft.entries.map { it.exercise.id }.distinct().size == draft.entries.size
+    val bestLoads = remember(live, sessions, draft.date) {
+        if (live) sessions.bestLoadsBefore(draft.date) else emptyMap()
+    }
+    val completed = remember(live, draft.entries) {
+        if (live) draft.entries.map { it.completedSets() } else emptyList()
+    }
 
     BackHandler(enabled = !picking) {
         focus.clearFocus()
@@ -91,31 +98,42 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
         Scaffold(
             modifier = Modifier.imePadding(),
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(if (live) "Treino em andamento" else "Editar registro", style = MaterialTheme.typography.titleMedium)
-                            if (live) Elapsed(draft.date) else Text(draft.date.dayLabel(),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            focus.clearFocus()
-                            if (live) model.workoutOpen = false else confirm = true
-                        }) {
-                            if (live) Icon(Icons.Filled.KeyboardArrowDown, "Recolher treino") else Icon(Icons.Filled.Close, "Fechar")
-                        }
-                    },
-                    actions = {
-                        if (live) IconButton(onClick = { model.startRest(model.defaultRest) }) {
-                            Icon(Icons.Filled.Timer, "Iniciar descanso")
-                        }
-                        Button(enabled = !model.busy, modifier = Modifier.padding(end = 8.dp), onClick = {
-                            focus.clearFocus()
-                            if (live) finishing = true else model.saveRecord()
-                        }) { Text(if (live) "Concluir" else "Salvar") }
-                    })
+                Column {
+                    TopAppBar(
+                        title = {
+                            Column {
+                                Text(if (live) "Treino em andamento" else "Editar registro", style = MaterialTheme.typography.titleMedium)
+                                if (live) Elapsed(draft.date) else Text(draft.date.dayLabel(),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = {
+                                focus.clearFocus()
+                                if (live) model.workoutOpen = false else confirm = true
+                            }) {
+                                if (live) Icon(Icons.Filled.KeyboardArrowDown, "Recolher treino") else Icon(Icons.Filled.Close, "Fechar")
+                            }
+                        },
+                        actions = {
+                            if (live) IconButton(onClick = { model.startRest(model.defaultRest) }) {
+                                Icon(Icons.Filled.Timer, "Iniciar descanso")
+                            }
+                            Button(enabled = !model.busy, modifier = Modifier.padding(end = 8.dp), onClick = {
+                                focus.clearFocus()
+                                if (live) finishing = true else model.saveRecord()
+                            }) { Text(if (live) "Concluir" else "Salvar") }
+                        })
+                    if (live && draft.entries.isNotEmpty()) {
+                        val count = completed.sumOf { it.sets.size }
+                        val total = draft.entries.sumOf { it.sets.size }
+                        val volume = remember(completed) { completed.volumeKg() }
+                        val progress = if (total == 1) "$count de 1 série concluída" else "$count de $total séries concluídas"
+                        Text(progress + if (volume.signum() > 0) " · ${volume.pretty()} kg de volume" else "",
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             },
             bottomBar = { RestBar(model, bottomInset = true) }
         ) { padding ->
@@ -144,7 +162,8 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
                     val previous = remember(sessions, exercise.key(), exercise.unit, exercise.cardio, draft.id, draft.date) {
                         sessions.previous(exercise, draft)
                     }
-                    ExerciseCard(entry, previous, live, model.restFor(exercise), index > 0, index < draft.entries.lastIndex,
+                    val record = if (live) completed[index].loadRecord(bestLoads[exercise.historyKey()]) else null
+                    ExerciseCard(entry, previous, record, live, model.restFor(exercise), index > 0, index < draft.entries.lastIndex,
                         onChange = { change(draft.copy(entries = draft.entries.replacing(index, it))) },
                         onDone = { model.startRest(model.restFor(exercise), exercise.name) },
                         onRemove = { change(draft.copy(entries = draft.entries.removing(index))) },
@@ -185,8 +204,8 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
             }, onDismiss = { confirm = false }, dismiss = "Continuar")
     }
     info?.let { exercise ->
-        val stats = remember(sessions, exercise.key()) {
-            sessions.exerciseStats().firstOrNull { it.cardio == exercise.cardio && it.key.endsWith(":" + exercise.key()) }
+        val stats = remember(sessions, exercise.historyKey()) {
+            sessions.exerciseStats().firstOrNull { it.key == exercise.historyKey() }
         }
         ExerciseSheet(exercise, model.catalog, stats, onDismiss = { info = null })
     }
@@ -234,7 +253,7 @@ private fun Elapsed(start: Long) {
 
 @Composable
 private fun ExerciseCard(
-    entry: Entry, previous: Entry?, live: Boolean, rest: Int, canMoveUp: Boolean, canMoveDown: Boolean,
+    entry: Entry, previous: Entry?, record: BigDecimal?, live: Boolean, rest: Int, canMoveUp: Boolean, canMoveDown: Boolean,
     onChange: (Entry) -> Unit, onDone: () -> Unit, onRemove: () -> Unit, onMove: (Int) -> Unit,
     onInfo: () -> Unit, onRest: () -> Unit, onVariant: () -> Unit
 ) {
@@ -270,7 +289,11 @@ private fun ExerciseCard(
             }
         }
 
-        if (hint?.increase == true) {
+        if (record != null) {
+            Text("Novo recorde de carga · ${record.plain()} ${exercise.unit}",
+                modifier = Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall,
+                color = colors.tertiary)
+        } else if (hint?.increase == true) {
             Surface(color = colors.tertiaryContainer, shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -406,7 +429,7 @@ private fun FinishSheet(model: TrainingModel, onDiscard: () -> Unit, onDismiss: 
     var rating by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
-    val volume = remember(preview) { preview.entries.fold(java.math.BigDecimal.ZERO) { sum, entry -> sum + entry.volume() } }
+    val volume = remember(preview) { preview.entries.volumeKg() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
             .padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

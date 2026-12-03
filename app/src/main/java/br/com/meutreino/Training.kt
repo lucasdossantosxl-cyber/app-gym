@@ -29,6 +29,8 @@ data class Exercise(
     /** Identifica o mesmo exercício entre rotinas e treinos diferentes. */
     fun key() = ref.ifBlank { name.normalized() } + variant.normalized().let { if (it.isEmpty()) "" else "+$it" }
 
+    fun historyKey() = (if (cardio) "c:" else "f:${unit.lowercase()}:") + key()
+
     fun plan(): String = when {
         cardio -> note.ifBlank { "Cardio" }
         else -> buildString {
