@@ -4,6 +4,18 @@ Repique é o diário de treino para Android que antes se chamava **Meu Treino** 
 
 Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona sem conta: as rotinas e o histórico ficam no aparelho, com cópia automática para não se perderem. Quem quiser pode criar uma conta para guardar os dados na nuvem e seguir outras pessoas.
 
+**[Baixar o APK para Android 8.0 ou superior](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk)** · [Ver versões no GitHub](https://github.com/lucasdossantosxl-cyber/app-gym/releases)
+
+O link baixa a última versão publicada. [Como instalar ou atualizar](#baixar-e-instalar)
+
+## Novidades da versão 2.5.0
+
+- Veja o volume levantado enquanto confirma as séries do treino.
+- Receba um aviso ao superar sua maior carga no mesmo exercício, variação e unidade.
+- Em **Histórico → Resumo**, escolha um mês no calendário para ver as séries por grupo muscular.
+
+## Telas do app
+
 | Treinar | Treino em andamento | Importar ficha | Evolução | Resumo |
 |---|---|---|---|---|
 | ![Tela inicial com as rotinas](docs/tela-inicio.jpg) | ![Treino com cronômetro de descanso](docs/tela-treino.jpg) | ![Prévia da importação de um arquivo](docs/tela-importar.jpg) | ![Gráfico de evolução de um exercício](docs/tela-evolucao.jpg) | ![Calendário e totais](docs/tela-resumo.jpg) |
@@ -22,17 +34,15 @@ Registre musculação e cardio no Android, mesmo em modo avião. Ele funciona se
 
 ## Baixar e instalar
 
-**[Baixar Repique para Android (.apk)](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk)**
-
-1. No celular, toque no link e abra o arquivo **repique.apk** depois do download.
+1. No celular, [baixe a última versão publicada](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk) e abra o arquivo **repique.apk**.
 2. Se o Android pedir, abra **Configurações**, ative **Permitir desta fonte**, volte e toque em **Instalar**.
 3. Abra **Repique** pelo ícone na lista de apps.
 
 ### Atualizar
 
-Na publicação **2.4.1**, o download principal se chama `repique.apk`. A notificação de uma instalação anterior ainda pode baixar `meu-treino.apk`. Os dois arquivos da mesma publicação contêm o mesmo app assinado. Depois de instalar, abra **Perfil** e confira **Repique 2.4.1**.
+Se você já usa o Repique 2.x, abra o APK e toque em **Atualizar** para manter suas rotinas e seu histórico. A partir da versão 2.5.0, o botão **Baixar APK** fica disponível em **Treinar → ⋮ → Backup e atualização**, mesmo com os avisos desligados.
 
-Desde a versão **2.4**, o app aparece na tela inicial do Android como **Repique**. Se você usa uma versão 2.x, abra o arquivo `repique.apk` e toque em **Atualizar** para levar suas rotinas e seu histórico para a nova versão.
+Nas versões anteriores, a notificação pode baixar o arquivo com o nome `meu-treino.apk`. Ele contém o mesmo app assinado da publicação.
 
 | Versão instalada | O app avisa que há versão nova? | Como atualizar |
 |---|---|---|
