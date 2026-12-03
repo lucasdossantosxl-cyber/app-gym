@@ -1,13 +1,54 @@
 package br.com.meutreino
 
 import java.math.BigDecimal
+import java.time.YearMonth
 
 /** Rotina com os exercícios já decodificados, para a interface não reprocessar JSON a cada desenho. */
 data class RoutineItem(val routine: Routine, val exercises: List<Exercise>)
 
+private val kgPerPound = BigDecimal("0.45359237")
+
+fun List<Entry>.volumeKg(): BigDecimal = fold(BigDecimal.ZERO) { sum, entry ->
+    when (entry.exercise.unit.lowercase()) {
+        "kg" -> sum + entry.volume()
+        "lb", "lbs" -> sum + entry.volume() * kgPerPound
+        else -> sum
+    }
+}
+
+/** Séries confirmadas no treino aberto. Uma série desmarcada ou incompleta sai da contagem. */
+fun Entry.completedSets() = copy(sets = sets.filter { it.done && !it.empty() && it.valid(exercise.cardio) })
+
+fun Entry.loadRecord(previousBest: BigDecimal?): BigDecimal? =
+    previousBest?.let { best -> bestLoad()?.takeIf { it > best } }
+
+fun List<Session>.bestLoadsBefore(date: Long): Map<String, BigDecimal> = buildMap {
+    for (session in this@bestLoadsBefore) {
+        if (session.workout.date >= date) continue
+        for (entry in session.entries) {
+            val load = entry.bestLoad() ?: continue
+            val key = entry.exercise.historyKey()
+            put(key, get(key)?.max(load) ?: load)
+        }
+    }
+}
+
+fun List<Session>.muscleSets(month: YearMonth, catalog: Catalog): Map<String, Int> = buildMap {
+    for (session in this@muscleSets) {
+        if (YearMonth.from(session.workout.date.localDate()) != month) continue
+        for (entry in session.entries) {
+            if (entry.exercise.cardio) continue
+            val count = entry.sets.count { !it.empty() && it.valid(false) }
+            if (count == 0) continue
+            val group = catalog[entry.exercise.ref]?.group.orEmpty().ifBlank { "Sem grupo" }
+            put(group, getOrDefault(group, 0) + count)
+        }
+    }
+}
+
 /** Treino salvo com as séries já decodificadas. */
 data class Session(val workout: Workout, val entries: List<Entry>) {
-    val volume: BigDecimal = entries.fold(BigDecimal.ZERO) { sum, entry -> sum + entry.volume() }
+    val volume: BigDecimal = entries.volumeKg()
     val setCount: Int = entries.sumOf { it.sets.size }
     val reps: Int = entries.sumOf { it.reps() }
     private val cardioSets = entries.filter { it.exercise.cardio }.flatMap { it.sets }
@@ -63,7 +104,7 @@ fun List<Session>.exerciseStats(): List<ExerciseStats> {
     for (session in this) {
         for (entry in session.entries) {
             if (entry.sets.isEmpty() || entry.exercise.name.isBlank()) continue
-            val key = (if (entry.exercise.cardio) "c:" else "f:${entry.exercise.unit.lowercase()}:") + entry.exercise.key()
+            val key = entry.exercise.historyKey()
             val group = groups.getOrPut(key) { Group(entry.exercise) }
             group.points += if (entry.exercise.cardio) {
                 val minutes = entry.sets.sumOf { it.first.decimal()?.toDouble() ?: 0.0 }

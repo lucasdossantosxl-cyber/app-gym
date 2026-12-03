@@ -99,6 +99,7 @@ O que ele entende:
 
 - Toque em **Iniciar** na rotina ou em **Iniciar treino vazio**. Cada série mostra apagados os valores sugeridos: a carga e as repetições do último treino, ou a carga maior quando você bateu a meta.
 - Toque em **✓** para concluir a série. Se os campos estiverem vazios, o app usa os valores sugeridos. Para registrar outro valor, digite antes de concluir.
+- O topo acompanha as séries confirmadas e o volume levantado (carga × repetições). Libras são convertidas para kg. Séries em placas e cardio entram só na contagem. Ao superar sua maior carga em uma série confirmada, aparece **Novo recorde de carga** no exercício. Cada variação e unidade tem seu próprio recorde.
 - A seta no canto superior recolhe o treino. Uma faixa no rodapé leva de volta a ele enquanto você consulta o histórico ou a biblioteca.
 - O treino em andamento é salvo a cada alteração e continua lá se o app for fechado.
 - Em cardio, cada atividade tem minutos, distância, velocidade (ou nível do aparelho) e calorias. Só os minutos são obrigatórios.
@@ -127,6 +128,7 @@ A aba **Cronômetro** funciona como o do relógio do celular: iniciar e pausar n
 - **Treinos** lista os registros por mês, com duração, séries, carga total, estrelas e anotação. Toque em um treino para ver todas as séries, editar ou excluir.
 - **Exercícios** mostra cada exercício já treinado. Toque para ver maior carga, 1RM estimado (fórmula de Epley), volume e o gráfico de evolução. Toque em um ponto do gráfico para ver aquele treino.
 - **Resumo** traz treinos na semana e no mês, semanas seguidas com treino, calendário e totais, incluindo minutos, distância e calorias de cardio.
+- Em **Resumo > Séries por grupo muscular**, as setas do calendário escolhem o mês. Cada série de força conta uma vez no grupo principal do exercício. Exercícios sem grupo cadastrado aparecem em **Sem grupo**.
 - **Meu mês** é a retrospectiva do mês ou do ano: quantas vezes você treinou e em quantos dias, tempo treinando, carga levantada, cardio, exercícios mais feitos, recordes de carga, dia da semana preferido, avaliação média e a comparação com o período anterior. As setas voltam para meses passados e o botão no fim compartilha o resumo como texto.
 
 ## Como fazer cada exercício

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -78,7 +79,7 @@ fun HistoryScreen(model: TrainingModel, sessions: List<Session>, modifier: Modif
         } else when (page) {
             0 -> WorkoutsTab(model, sessions)
             1 -> ExercisesTab(model, sessions)
-            2 -> SummaryTab(sessions)
+            2 -> SummaryTab(sessions, model.catalog)
             else -> RecapTab(sessions)
         }
     }
@@ -205,11 +206,15 @@ private fun Trend(stats: ExerciseStats) {
 }
 
 @Composable
-private fun SummaryTab(sessions: List<Session>) {
+private fun SummaryTab(sessions: List<Session>, catalog: Catalog) {
     val today = remember { LocalDate.now() }
     val days = remember(sessions) { sessions.map { it.workout.date.localDate() } }
     val trained = remember(days) { days.toSet() }
     var month by remember { mutableStateOf(YearMonth.from(today)) }
+    val groups = remember(sessions, catalog, month) {
+        sessions.muscleSets(month, catalog).entries.sortedWith(
+            compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+    }
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val thisWeek = days.count { !it.isBefore(weekStart) }
     val thisMonth = days.count { YearMonth.from(it) == YearMonth.from(today) }
@@ -271,6 +276,23 @@ private fun SummaryTab(sessions: List<Session>) {
                         }
                     }
                 }
+            }
+        }
+
+        Panel {
+            Text("Séries por grupo muscular", style = MaterialTheme.typography.titleMedium)
+            Text(monthFormat.format(month), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (groups.isEmpty()) {
+                Text("Nenhuma série de força registrada neste mês.", modifier = Modifier.padding(top = 8.dp))
+            }
+            groups.forEach { (name, count) ->
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(if (count == 1) "1 série" else "$count séries", style = MaterialTheme.typography.labelLarge)
+                }
+                LinearProgressIndicator(progress = { count.toFloat() / groups.first().value },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             }
         }
 
