@@ -49,8 +49,15 @@ data class SetEntry(
     val second: String = "",
     val done: Boolean = false,
     val speed: String = "",
-    val calories: String = ""
+    val calories: String = "",
+    /** Tipo da série de força: vazio é uma série normal. Veja [SetKind]. */
+    val kind: String = "",
+    /** Esforço percebido (RPE) de 6 a 10. Vazio quando não foi anotado. */
+    val effort: String = ""
 ) {
+    /** Aquecimento não conta para volume, recordes nem progressão. */
+    val warmup get() = kind == SetKind.Warmup.key
+
     fun empty() = first.isBlank() && second.isBlank() && speed.isBlank() && calories.isBlank()
 
     fun valid(cardio: Boolean): Boolean {
@@ -75,15 +82,19 @@ data class SetEntry(
 }
 
 data class Entry(val exercise: Exercise, val sets: List<SetEntry>) {
+    /** Séries que valem para a progressão: fora o aquecimento e as séries de redução de carga. */
+    fun workSets(): List<SetEntry> = sets.filter { it.kind != SetKind.Warmup.key && it.kind != SetKind.Drop.key }
+
     fun nextLoad(): String? {
         if (!readyToIncrease()) return null
         val increment = exercise.increment.decimal()?.takeIf { it.signum() > 0 } ?: return null
-        val load = sets.first().first.decimal() ?: return null
+        val load = workSets().first().first.decimal() ?: return null
         return (load + increment).plain()
     }
 
     fun readyToIncrease(): Boolean {
         val target = exercise.target.toIntOrNull()?.takeIf { it > 0 } ?: return false
+        val sets = workSets()
         if (exercise.cardio || sets.isEmpty() || sets.size < (exercise.sets.toIntOrNull() ?: 1)) return false
         val load = sets.first().first.decimal() ?: return false
         return sets.all { set ->
@@ -105,7 +116,12 @@ data class Entry(val exercise: Exercise, val sets: List<SetEntry>) {
         if (reps == 1) load.toDouble() else load.toDouble() * (1 + reps / 30.0)
     }
 
+    /** Maior número de repetições feito com cada carga, para o recorde de repetições. */
+    fun repsByLoad(): Map<BigDecimal, Int> = strengthSets().groupBy({ it.first.stripTrailingZeros() }, { it.second })
+        .mapValues { it.value.max() }
+
     private fun strengthSets(): List<Pair<BigDecimal, Int>> = if (exercise.cardio) emptyList() else sets.mapNotNull { set ->
+        if (set.warmup) return@mapNotNull null
         val load = set.first.decimal() ?: return@mapNotNull null
         val reps = set.second.toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
         load to reps
@@ -117,8 +133,45 @@ data class Entry(val exercise: Exercise, val sets: List<SetEntry>) {
         // 40 kg × 12 · 12 · 10 quando a carga se repete; senão série a série
         val loads = sets.map { it.first.decimal() }
         if (sets.size > 1 && loads.all { it != null && it.compareTo(loads.first()) == 0 }) {
-            "${sets.first().first} ${exercise.unit} × " + sets.joinToString(" · ") { it.second }
-        } else sets.joinToString(" · ") { "${it.first} ${exercise.unit} × ${it.second}" }
+            "${sets.first().first} ${exercise.unit} × " + sets.joinToString(" · ") { it.second + it.mark() }
+        } else sets.joinToString(" · ") { "${it.first} ${exercise.unit} × ${it.second}${it.mark()}" }
+    }
+}
+
+/** Tipo de uma série de força. A [key] é o que fica gravado; séries antigas não têm tipo e são normais. */
+enum class SetKind(val key: String, val label: String, val short: String, val hint: String) {
+    Normal("", "Normal", "", "Série de trabalho."),
+    Warmup("w", "Aquecimento", "A", "Não conta para volume, recordes nem progressão."),
+    Drop("d", "Drop set", "D", "Redução de carga logo depois da série anterior."),
+    Failure("f", "Até a falha", "F", "Série levada até não sair mais nenhuma repetição.");
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: Normal
+    }
+}
+
+/** Letra do tipo depois das repetições no resumo: "12 A" para aquecimento. */
+private fun SetEntry.mark() = SetKind.of(kind).short.let { if (it.isEmpty()) "" else " $it" }
+
+/** Como a série ficou em relação à mesma série do treino anterior. */
+enum class Trend { Up, Same, Down }
+
+/**
+ * Compara carga e depois repetições com a série de mesma posição no treino anterior.
+ * Sem base de comparação (série incompleta, aquecimento ou tipos diferentes) devolve null.
+ */
+fun trend(set: SetEntry, before: SetEntry?): Trend? {
+    if (before == null || set.warmup || set.kind != before.kind) return null
+    val load = set.first.decimal() ?: return null
+    val reps = set.second.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    val oldLoad = before.first.decimal() ?: return null
+    val oldReps = before.second.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    val byLoad = load.compareTo(oldLoad)
+    val order = if (byLoad != 0) byLoad else reps.compareTo(oldReps)
+    return when {
+        order > 0 -> Trend.Up
+        order < 0 -> Trend.Down
+        else -> Trend.Same
     }
 }
 
@@ -135,8 +188,8 @@ fun suggestion(exercise: Exercise, previous: Entry?): Suggestion? {
         return exercise.load.takeIf { it.decimal() != null }?.let { Suggestion(it, exercise.target, false) }
     }
     val judged = previous.copy(exercise = exercise)
-    judged.nextLoad()?.let { return Suggestion(it, exercise.target.ifBlank { previous.sets.first().second }, true) }
-    val last = previous.sets.first()
+    judged.nextLoad()?.let { return Suggestion(it, exercise.target.ifBlank { judged.workSets().first().second }, true) }
+    val last = previous.workSets().firstOrNull() ?: previous.sets.first()
     if (last.first.decimal() == null) return null
     return Suggestion(last.first, exercise.target.ifBlank { last.second }, false)
 }
@@ -205,6 +258,8 @@ private fun List<Entry>.entriesJson() = JSONArray(map { entry ->
         JSONObject().put("first", it.first).put("second", it.second).put("done", it.done).apply {
             if (it.speed.isNotBlank()) put("speed", it.speed)
             if (it.calories.isNotBlank()) put("kcal", it.calories)
+            if (it.kind.isNotBlank()) put("kind", it.kind)
+            if (it.effort.isNotBlank()) put("rpe", it.effort)
         }
     }))
 })
@@ -215,7 +270,7 @@ private fun JSONArray.entries() = List(length()) { index ->
     Entry(entry.getJSONObject("exercise").exercise(), List(series.length()) {
         val set = series.getJSONObject(it)
         SetEntry(set.getString("first"), set.getString("second"), set.optBoolean("done"),
-            set.optString("speed"), set.optString("kcal"))
+            set.optString("speed"), set.optString("kcal"), SetKind.of(set.optString("kind")).key, set.optString("rpe"))
     })
 }
 

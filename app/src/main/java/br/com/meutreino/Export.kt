@@ -22,19 +22,19 @@ object Export {
     fun workouts(sessions: List<Session>, zone: ZoneId = ZoneId.systemDefault()): String = buildString {
         append('\uFEFF')
         appendLine(line("data", "hora", "treino", "duracao_min", "avaliacao", "anotacao", "exercicio", "tipo", "serie",
-            "carga", "unidade", "repeticoes", "minutos", "km", "velocidade_ou_nivel", "kcal"))
+            "carga", "unidade", "repeticoes", "minutos", "km", "velocidade_ou_nivel", "kcal", "tipo_serie", "esforco_rpe"))
         for (session in sessions.sortedBy { it.workout.date }) {
             val time = Instant.ofEpochMilli(session.workout.date).atZone(zone)
             val head = arrayOf<Any?>(day.format(time), hour.format(time), session.workout.name,
                 if (session.workout.duration > 0) (session.workout.duration + 30) / 60 else "",
                 session.workout.rating.takeIf { it > 0 } ?: "", session.workout.note)
-            if (session.entries.isEmpty()) appendLine(line(*head, "", "", "", "", "", "", "", "", "", ""))
+            if (session.entries.isEmpty()) appendLine(line(*head, "", "", "", "", "", "", "", "", "", "", "", ""))
             for (entry in session.entries) {
                 entry.sets.forEachIndexed { index, set ->
                     if (entry.exercise.cardio) appendLine(line(*head, entry.exercise.name, "cardio", index + 1, "", "", "",
-                        set.first, set.second, set.speed, set.calories))
+                        set.first, set.second, set.speed, set.calories, "", ""))
                     else appendLine(line(*head, entry.exercise.name, "forca", index + 1, set.first, entry.exercise.unit,
-                        set.second, "", "", "", ""))
+                        set.second, "", "", "", "", SetKind.of(set.kind).label.lowercase(), set.effort))
                 }
             }
         }

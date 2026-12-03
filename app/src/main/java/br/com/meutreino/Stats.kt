@@ -33,12 +33,58 @@ fun List<Session>.bestLoadsBefore(date: Long): Map<String, BigDecimal> = buildMa
     }
 }
 
+/** Melhores marcas de um exercício: maior carga, maior 1RM estimado e mais repetições com cada carga. */
+data class Bests(val load: BigDecimal?, val oneRepMax: Double, val reps: Map<BigDecimal, Int>)
+
+/** Recorde batido em um exercício durante o treino. */
+data class Record(val exercise: String, val label: String, val value: String)
+
+fun List<Session>.bestsBefore(date: Long): Map<String, Bests> {
+    val result = HashMap<String, Bests>()
+    for (session in this) {
+        if (session.workout.date >= date) continue
+        for (entry in session.entries) {
+            if (entry.exercise.cardio) continue
+            val load = entry.bestLoad() ?: continue
+            val key = entry.exercise.historyKey()
+            val old = result[key]
+            val reps = HashMap(old?.reps ?: emptyMap())
+            for ((weight, count) in entry.repsByLoad()) reps[weight] = maxOf(reps[weight] ?: 0, count)
+            result[key] = Bests(old?.load?.max(load) ?: load, maxOf(old?.oneRepMax ?: 0.0, entry.oneRepMax() ?: 0.0), reps)
+        }
+    }
+    return result
+}
+
+/**
+ * Recordes desta entrada contra as marcas anteriores. Sem histórico do exercício não há recorde,
+ * para o primeiro treino não virar uma lista de troféus.
+ */
+fun Entry.records(before: Bests?): List<Record> {
+    if (before == null || exercise.cardio) return emptyList()
+    val found = mutableListOf<Record>()
+    val load = bestLoad()
+    if (load != null && before.load != null && load > before.load) {
+        found += Record(exercise.name, "Carga", "${load.plain()} ${exercise.unit}")
+    }
+    val max = oneRepMax()
+    if (max != null && max > before.oneRepMax + 0.049) {
+        found += Record(exercise.name, "1RM estimado", "${max.pretty()} ${exercise.unit}")
+    }
+    // repetições: só em cargas que já tinham sido usadas, e uma marca por exercício (a carga mais alta)
+    repsByLoad().filter { (weight, count) -> before.reps[weight]?.let { count > it } == true }
+        .maxByOrNull { it.key }?.let { (weight, count) ->
+            found += Record(exercise.name, "Repetições", "$count com ${weight.plain()} ${exercise.unit}")
+        }
+    return found
+}
+
 fun List<Session>.muscleSets(month: YearMonth, catalog: Catalog): Map<String, Int> = buildMap {
     for (session in this@muscleSets) {
         if (YearMonth.from(session.workout.date.localDate()) != month) continue
         for (entry in session.entries) {
             if (entry.exercise.cardio) continue
-            val count = entry.sets.count { !it.empty() && it.valid(false) }
+            val count = entry.sets.count { !it.empty() && !it.warmup && it.valid(false) }
             if (count == 0) continue
             val group = catalog[entry.exercise.ref]?.group.orEmpty().ifBlank { "Sem grupo" }
             put(group, getOrDefault(group, 0) + count)
