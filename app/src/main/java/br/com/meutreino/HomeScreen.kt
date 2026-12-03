@@ -201,8 +201,6 @@ fun HomeScreen(
     }
 }
 
-private const val RELEASES = "https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest"
-
 /** Cópia automática, backup manual e atualização do app. */
 @Composable
 fun BackupSheet(model: TrainingModel, onExport: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit) {
@@ -253,9 +251,11 @@ fun BackupSheet(model: TrainingModel, onExport: () -> Unit, onRestore: () -> Uni
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(onClick = { model.checkUpdate() }, modifier = Modifier.weight(1f)) { Text("Procurar agora") }
-                FilledTonalButton(onClick = { openLink(context, if (model.updateAvailable != null) Updates.APK else RELEASES) },
-                    modifier = Modifier.weight(1f)) { Text(if (model.updateAvailable != null) "Baixar" else "Ver no GitHub") }
+                FilledTonalButton(onClick = { openLink(context, Updates.APK) }, modifier = Modifier.weight(1f)) {
+                    Text("Baixar APK")
+                }
             }
+            TextButton(onClick = { openLink(context, Updates.PAGE) }) { Text("Ver publicação no GitHub") }
             if (model.updateStatus.isNotEmpty()) Text(model.updateStatus, style = MaterialTheme.typography.bodyMedium,
                 color = if (model.updateAvailable != null) colors.tertiary else colors.onSurfaceVariant)
         }
