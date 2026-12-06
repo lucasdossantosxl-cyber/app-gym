@@ -4,4 +4,6 @@
     <include domain="database" path="."/>
     <include domain="sharedpref" path="."/>
     <include domain="file" path="media/"/>
+    <include domain="file" path="opengym-state.json"/>
+    <exclude domain="sharedpref" path="opengym_gym_reminder.xml"/>
 </full-backup-content>
