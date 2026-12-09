@@ -87,8 +87,30 @@ def stage_media(front):
     print(f"{len(rows)} exercises, {len(mapping)} legacy IDs, {len(photos)} Repique demonstrations")
 
 
+def prepare_android_plugins(front):
+    # The pinned npm packages build standalone with AGP 8. In Repique they are library
+    # subprojects of the same AGP 9 build. Keep their source sets and dependencies.
+    modules = front / "node_modules"
+    builds = [modules / "@capacitor/android/capacitor/build.gradle"]
+    for scope in ("@capacitor", "@capacitor-mlkit", "@aparajita"):
+        builds.extend((modules / scope).glob("*/android/build.gradle"))
+    plugin_classpath = re.compile(
+        r"""^[ \t]*classpath ['"](?:com\.android\.tools\.build:gradle|org\.jetbrains\.kotlin:kotlin-gradle-plugin):[^'"]+['"][ \t]*\n""",
+        re.MULTILINE,
+    )
+    app_metadata = re.compile(r"^[ \t]*(?:versionCode|versionName|targetSdkVersion)\b[^\n]*\n", re.MULTILINE)
+    for build in builds:
+        script = build.read_text()
+        script = plugin_classpath.sub("", script)
+        # Version metadata and the target SDK belong to the final app.
+        script = app_metadata.sub("", script)
+        script = script.replace("compileSdkVersion =", "compileSdk =")
+        build.write_text(script)
+
+
 def prepare(src):
     front = src / "frontend"
+    prepare_android_plugins(front)
     subprocess.run(["git", "apply", "--check", str(OVERLAY / "opengym.patch")], cwd=src, check=True)
     subprocess.run(["git", "apply", str(OVERLAY / "opengym.patch")], cwd=src, check=True)
     for name in ("CatalogMedia.jsx", "RepiqueSettings.jsx"):
