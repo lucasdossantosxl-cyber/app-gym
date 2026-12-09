@@ -1,0 +1,2 @@
+-keep class ch.duartesantos.opengym.** extends com.getcapacitor.Plugin { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
