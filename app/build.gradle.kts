@@ -29,7 +29,7 @@ android {
         targetSdk = 36
         // No GitHub Actions cada publicação recebe um código maior, para instalar por cima da anterior.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 122
-        versionName = "3.0.0"
+        versionName = "3.1.0"
     }
     signingConfigs {
         val store = secret("MEUTREINO_KEYSTORE")

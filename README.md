@@ -8,11 +8,27 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
-## O que muda com o openGym
+## Novidades da versão 3.1.0
 
-- Use a nova interface para montar rotinas, registrar séries e acompanhar as estatísticas de treino. O catálogo inclui fotos do Repique para exercícios com demonstração e mapas musculares para os demais.
-- Na primeira abertura, a nova interface importa as rotinas, os treinos e as medidas encontrados no Repique clássico deste aparelho. Para repetir a importação, abra **Ajustes → Repique → Importar registros do clássico**.
-- Para acessar sua conta, os backups e a importação de fichas da versão anterior, abra **Ajustes → Repique → Abrir Repique clássico**. As capturas de tela e o guia de recursos clássicos abaixo mostram essa interface.
+- **Uma marca só.** A abertura, o ícone e todas as telas mostram o logo e o nome do Repique. O logo, o nome, os ícones alternativos e as notas de versão do openGym saíram do app.
+- **Abertura nova.** A primeira tela tem um botão só, **Começar**, e o app já abre em português.
+- **Créditos corretos.** **Configurações → Sobre** informa que a interface de treino vem do openGym e aponta para o código dos dois projetos. Os links de apoio vão para o autor do openGym e **Relatar um problema** abre este repositório.
+- **Menos itens que não servem aqui.** O grupo **Conexões** (relógios, assistentes e servidor próprio do openGym) saiu das configurações.
+
+## Como o app está organizado
+
+O Repique tem duas partes no mesmo APK:
+
+- **Interface de treino**, que abre pelo ícone. Ela é baseada no openGym 1.4.6 e traz o catálogo de 5.632 exercícios, o plano semanal e as estatísticas. Os dados dela ficam no aparelho, em um arquivo próprio.
+- **Repique clássico**, em **Configurações → Repique → Abrir Repique clássico**. É o app das versões 2.x e 3.0, com a conta, a cópia na nuvem, o perfil público e a importação de fichas.
+
+Na primeira abertura depois de atualizar, a interface de treino copia as rotinas, os treinos e as medidas do clássico. Nada é apagado do clássico. Para copiar de novo, use **Configurações → Repique → Importar registros do clássico**.
+
+A cópia vai em um sentido só. Treinos registrados na interface nova não aparecem no clássico e não entram na cópia na nuvem da conta. Para guardá-los fora do aparelho, use **Configurações → Dados e backup**.
+
+| Abertura | Início | Exercícios | Estatísticas |
+|---|---|---|---|
+| ![Tela de abertura com o logo do Repique](docs/nova-abertura.jpg) | ![Início com a semana e o treino do dia](docs/nova-inicio.jpg) | ![Catálogo de exercícios](docs/nova-exercicios.jpg) | ![Estatísticas com sequência semanal](docs/nova-estatisticas.jpg) |
 
 ## Novidades da versão 3.0.0 no Repique clássico
 
@@ -76,7 +92,9 @@ Todo APK instalado fora da Play Store passa pelo Google Play Protect. O que cada
 - **"O Play Protect não conhece este app" / "Verificação recomendada"** aparece para qualquer app que o Google ainda não viu. Nenhuma mudança no código remove esse aviso. Toque em **Verificar app** e instale em seguida.
 - **Registro de desenvolvedor.** O Google passou a exigir que apps sejam registrados por um desenvolvedor verificado. No Brasil a regra já vale para lojas de apps e, segundo o Google, chega às instalações diretas em 2027. Para o aviso de desenvolvedor não verificado não aparecer, registre o pacote `br.com.meutreino` e a impressão digital da chave (arquivo `signing-cert.sha256`) no [Android Developer Console](https://android.google.com/developerconsole). Há uma conta gratuita de distribuição limitada para uso pessoal.
 
-O APK de distribuição usa assinatura v2 e v3. Antes da publicação, o GitHub Actions confere o certificado com a impressão digital registrada em [signing-cert.sha256](signing-cert.sha256). Você pode consultar as permissões desta versão em **Configurações do Android → Apps → Repique → Permissões**.
+O APK de distribuição usa assinatura v2 e v3. Antes da publicação, o GitHub Actions confere o certificado com a impressão digital registrada em [signing-cert.sha256](signing-cert.sha256).
+
+A interface de treino declara as permissões dos recursos do openGym: câmera (ler código de barras e QR), microfone (comandos de voz), localização, inclusive em segundo plano (lembrete ao chegar à academia), NFC (check-in), biometria e Conexão Saúde. O Android só pede cada uma quando você usa o recurso, e o app funciona com todas negadas. Notificação, vibração e alarme exato continuam servindo ao aviso de fim de descanso.
 
 ## Primeira abertura do Repique clássico
 
@@ -263,6 +281,13 @@ Guarde uma cópia da chave e da senha em um gerenciador de senhas. Sem elas, as 
 
 A configuração do projeto está em `app/google-services.json`. Esse arquivo identifica o projeto e não dá acesso aos dados: quem protege os dados são as regras em [`firestore.rules`](firestore.rules).
 
+A chave de API desse arquivo vai dentro de todo APK publicado, então ela não funciona como senha e o GitHub a aponta como exposta. O que impede o uso por terceiros é a restrição da chave no Google Cloud. Em [Credenciais](https://console.cloud.google.com/apis/credentials), abra a chave Android do projeto e configure:
+
+1. **Restrições de aplicativo → Apps Android**, com o pacote `br.com.meutreino` e a impressão digital SHA-1 do certificado de assinatura.
+2. **Restrições de API → Restringir chave**, deixando só Identity Toolkit API, Token Service API, Cloud Firestore API e Firebase Installations API.
+
+Para builds de depuração entrarem na conta, adicione também o SHA-1 da chave de depuração.
+
 No [console do Firebase](https://console.firebase.google.com), o projeto precisa de:
 
 1. **Authentication > Método de login > E-mail/senha** ativado.
@@ -297,5 +322,5 @@ python3 tools/gerar_catalogo.py /tmp/catalogo
 
 - Fotos dos exercícios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), em domínio público (Unlicense). Nomes e descrições em português são deste projeto.
 - Leitura de PDF: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), licença Apache 2.0.
-- A interface de treino e o catálogo textual vêm do openGym 1.4.6, de Duarte Santos e colaboradores. As adaptações e os créditos de mídia estão no módulo `gym/`. [Código da revisão usada](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb) · [Licença](gym/LICENSE) · [Créditos e avisos](gym/NOTICE.md)
+- A interface de treino e o catálogo textual vêm do openGym 1.4.6, de Duarte Santos e colaboradores, sob a licença AGPL-3.0. O nome e o logo do openGym não são cobertos por essa licença e não são usados. As mídias do Gym visual também não fazem parte do app. As adaptações estão em `gym/` e em `tools/prepare_gym.py`. [Código da revisão usada](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb) · [Licença](gym/LICENSE) · [Créditos e avisos](gym/NOTICE.md)
 - Outras ideias de interface vieram de [Workeeper](https://github.com/stslex/Workeeper), [Ember](https://github.com/lukr-99/workout-tracker) e [Eina](https://github.com/Gnottero/Eina). Nenhum código desses projetos foi copiado.
