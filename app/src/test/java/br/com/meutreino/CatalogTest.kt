@@ -93,4 +93,65 @@ class CatalogTest {
         assertTrue(testCatalog.search("halteres peito", null).isNotEmpty())
         assertTrue(testCatalog.search("xyzabc", null).isEmpty())
     }
+
+    @Test
+    fun equipmentCombinesWithMuscleAndQueryIncludingCustomEquipment() {
+        val catalog = testCatalog.with(listOf(UserExercise(id = "meu-supino", name = "Supino da sala",
+            muscle = "Peito", equipment = "máQUina")))
+        val results = catalog.search("supino", "Peito", "Máquina")
+        assertTrue(results.any { it.id == "meu-supino" })
+        assertTrue(results.any { !it.custom })
+        assertTrue(results.all { it.group == "Peito" && it.equipment.normalized() == "maquina" })
+        assertEquals(1, catalog.equipmentOptions.count { it.normalized() == "maquina" })
+        assertTrue(catalog.search("supino", "Bíceps", "Halteres").isEmpty())
+    }
+
+    @Test
+    fun plannedAlternativeUsesItsOwnHistoryAndOnlyChangesTheCurrentWorkout() {
+        val primary = testCatalog.items.first { !it.cardio }
+        val other = testCatalog.items.first { it.group == primary.group && it.id != primary.id }
+        val plan = primary.toExercise().copy(alternativeRef = other.id, target = "9", sets = "4", rest = 75,
+            unit = "lb", load = "80", note = "Ajustar banco", variant = "com pausa")
+        val savedPlan = listOf(plan).encodeExercises().decodeExercises().single()
+        val start = blankEntry(savedPlan, warmups = 1)
+        val swapped = start.useAlternative(testCatalog)!!
+        assertEquals(plan, savedPlan)
+        assertEquals(other.id, swapped.exercise.ref)
+        assertEquals(plan.id, swapped.exercise.id)
+        assertEquals("4", swapped.exercise.sets)
+        assertEquals("9", swapped.exercise.target)
+        assertEquals(75, swapped.exercise.rest)
+        assertEquals("lb", swapped.exercise.unit)
+        assertEquals("", swapped.exercise.load)
+        assertEquals("", swapped.exercise.note)
+        assertEquals("", swapped.exercise.variant)
+        assertEquals(start.sets, swapped.sets)
+        val draft = WorkoutDraft(entries = listOf(swapped))
+        assertEquals(draft, draft.encodeDraft().decodeDraft())
+        val prior = Entry(other.toExercise().copy(unit = "lb"), listOf(SetEntry("30", "8")))
+        val history = listOf(Session(Workout(1, null, "Treino", 1L, "[]"),
+            listOf(start.copy(sets = listOf(SetEntry("80", "5"))), prior)))
+        assertEquals(prior, history.previous(swapped.exercise, draft))
+        assertEquals(primary.id, start.exercise.ref)
+    }
+
+    @Test
+    fun alternativeNeverReassignsLoggedOrPartialSetsOrAnInvalidReference() {
+        val primary = testCatalog.items.first { !it.cardio }
+        val other = testCatalog.items.first { !it.cardio && it.id != primary.id }
+        val entry = blankEntry(primary.toExercise().copy(alternativeRef = other.id))
+        for (started in listOf(SetEntry(done = true), SetEntry(first = "10"), SetEntry(second = "1"),
+            SetEntry(effort = "7"))) {
+            assertNull(entry.copy(sets = listOf(SetEntry(), started)).useAlternative(testCatalog))
+        }
+        for (invalid in listOf("", "removido", primary.id, testCatalog.items.first { it.cardio }.id)) {
+            assertNull(entry.copy(exercise = entry.exercise.copy(alternativeRef = invalid)).useAlternative(testCatalog))
+        }
+        val old = """[{"id":"a","name":"Flexão","cardio":false,"unit":"kg","sets":"2","target":"10"}]"""
+        assertEquals("", old.decodeExercises().single().alternativeRef)
+        val cardio = testCatalog.items.filter { it.cardio }
+        val aerobic = blankEntry(cardio[0].toExercise().copy(alternativeRef = cardio[1].id))
+        assertEquals("km", aerobic.useAlternative(testCatalog)!!.exercise.unit)
+        assertNull(aerobic.copy(sets = listOf(SetEntry(speed = "4"))).useAlternative(testCatalog))
+    }
 }
