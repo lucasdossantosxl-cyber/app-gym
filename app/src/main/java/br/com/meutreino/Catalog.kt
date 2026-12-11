@@ -39,6 +39,8 @@ class Catalog(val items: List<CatalogItem>, groupOrder: List<String> = emptyList
     }
     /** Grupos musculares na ordem da biblioteca embutida; os que só o usuário usa vêm depois. */
     val groups: List<String> = (groupOrder + items.map { it.group }).distinct()
+    val equipmentOptions = items.sortedBy { it.custom }.map { it.equipment.trim() }.filter { it.isNotEmpty() }
+        .distinctBy { it.normalized() }.sortedBy { it.normalized() }
 
     /** Fotos escolhidas pelo usuário: id do exercício → caminho do arquivo. */
     val images: Map<String, String> = items.filter { it.image.isNotEmpty() }.associate { it.id to it.image }
@@ -105,10 +107,13 @@ class Catalog(val items: List<CatalogItem>, groupOrder: List<String> = emptyList
         return best.takeIf { bestScore >= 0.6 }
     }
 
-    fun search(query: String, group: String?): List<CatalogItem> {
+    fun search(query: String, group: String?, equipment: String? = null): List<CatalogItem> {
         val words = query.normalized().split(' ').filter { it.isNotEmpty() }
+        val wantedEquipment = equipment?.normalized()
         return items.filter { item ->
-            (group == null || item.group == group) && words.all { word ->
+            if (group != null && item.group != group) return@filter false
+            if (wantedEquipment != null && item.equipment.normalized() != wantedEquipment) return@filter false
+            words.all { word ->
                 item.name.normalized().contains(word) || item.aliases.any { it.contains(word) } ||
                     item.equipment.normalized().contains(word) || item.group.normalized().contains(word)
             }
@@ -142,6 +147,19 @@ class Catalog(val items: List<CatalogItem>, groupOrder: List<String> = emptyList
                 }
             }.toSet()
     }
+}
+
+fun Exercise.acceptsAlternative(item: CatalogItem) = item.cardio == cardio && item.id != ref &&
+    (ref.isNotEmpty() || item.name.normalized() != name.normalized())
+
+/** A troca pertence ao treino em andamento. Uma série já preenchida continua ligada ao exercício original. */
+fun Entry.useAlternative(catalog: Catalog): Entry? {
+    val alternative = catalog[exercise.alternativeRef] ?: return null
+    if (!exercise.acceptsAlternative(alternative) || sets.any { it.done || !it.empty() || it.effort.isNotBlank() }) return null
+    val replacement = alternative.toExercise()
+    val unit = if (!exercise.cardio && exercise.unit.lowercase() in setOf("kg", "lb", "lbs")) exercise.unit else replacement.unit
+    return copy(exercise = replacement.copy(id = exercise.id, sets = exercise.sets, target = exercise.target,
+        rest = exercise.rest, unit = unit))
 }
 
 /** Onde a interface encontra as fotos da biblioteca. Preenchido quando o catálogo é carregado. */
