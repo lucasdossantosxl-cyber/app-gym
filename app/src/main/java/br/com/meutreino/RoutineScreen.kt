@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,6 +178,28 @@ private val restOptions = listOf(0, 30, 45, 60, 90, 120, 180, 240)
 @Composable
 private fun PlanSheet(exercise: Exercise, defaultRest: Int, catalog: Catalog, onChange: (Exercise) -> Unit, onDismiss: () -> Unit) {
     var variant by remember { mutableStateOf(false) }
+    var choosingAlternative by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    if (choosingAlternative) {
+        val choices = remember(catalog, exercise.ref, exercise.name, exercise.cardio) {
+            Catalog(catalog.items.filter(exercise::acceptsAlternative))
+        }
+        var info by remember { mutableStateOf<Exercise?>(null) }
+        ModalBottomSheet(onDismissRequest = { choosingAlternative = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxSize().imePadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Alternativa para ${exercise.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = { choosingAlternative = false }) { Icon(Icons.Filled.Close, "Voltar ao plano") }
+                }
+                ExerciseList(choices, emptyList(), selected = null, onSelect = {
+                    onChange(exercise.copy(alternativeRef = it.ref))
+                    choosingAlternative = false
+                }, onInfo = { info = it }, initialGroup = catalog[exercise.ref]?.group?.takeIf { it in choices.groups })
+            }
+        }
+        info?.let { ExerciseSheet(it, catalog, stats = null, onDismiss = { info = null }) }
+        return
+    }
     if (variant) VariantDialog(exercise, onConfirm = { onChange(exercise.withVariant(it, catalog)) }, onDismiss = { variant = false })
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
@@ -220,6 +243,16 @@ private fun PlanSheet(exercise: Exercise, defaultRest: Int, catalog: Catalog, on
                 }
             }
             Field("Observação", exercise.note, { onChange(exercise.copy(note = it.take(120))) })
+            val alternative = catalog[exercise.alternativeRef]
+            if (alternative == null && exercise.alternativeRef.isNotBlank()) {
+                Text("A alternativa foi removida da biblioteca.", style = MaterialTheme.typography.bodySmall)
+            }
+            FilledTonalButton(onClick = { choosingAlternative = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(alternative?.let { "Alternativa · ${it.name}" } ?: "Escolher exercício alternativo")
+            }
+            if (exercise.alternativeRef.isNotBlank()) {
+                TextButton(onClick = { onChange(exercise.copy(alternativeRef = "")) }) { Text("Remover alternativa") }
+            }
             Field("Link de vídeo (opcional)", exercise.video, { onChange(exercise.copy(video = it.take(300))) },
                 keyboard = KeyboardType.Uri, supporting = "Sem link, o app busca vídeos de execução pelo nome.")
             Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Pronto") }

@@ -8,11 +8,18 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
-## Novidades da versão 3.2.0
+## Novidades da versão 3.3.0
 
 - **A lista de exercícios é a do Repique.** Os 280 exercícios do catálogo do Repique, com os nomes em português, as fotos e as instruções que já estavam no app. Do openGym ficaram os 269 exercícios que o próprio app usa nas escadas de skills, nos planos prontos, nas substituições e na importação de outros aplicativos. Antes eram 5.632 entradas traduzidas por máquina, ordenadas pelo nome em inglês e quase todas sem imagem.
 - **Nomes em português de verdade.** "Supino reto com barra" no lugar de "Supino Reto Com Barra (Barbell Bench Press)". A lista está em ordem alfabética pelo nome em português.
 - **A importação encontra os exercícios.** Trazer os registros do Repique clássico liga cada exercício ao do catálogo, com foto e músculos. Antes quase todos viravam exercícios avulsos sem imagem.
+
+## Novidades da versão 3.2.0 no Repique clássico
+
+Abra **Configurações → Repique → Abrir Repique clássico** para usar os novos recursos.
+
+- **Filtrar por equipamento.** Na biblioteca ou ao adicionar um exercício à rotina, toque em **Equipamento**. Combine **Halteres** com o grupo **Peito** e digite “supino” para encontrar uma opção. **Qualquer equipamento** limpa esse filtro.
+- **Planejar uma alternativa.** Ao editar a rotina, toque em um exercício e em **Escolher exercício alternativo**. Se o aparelho estiver ocupado no dia do treino, toque em **Trocar por…** antes de registrar a primeira série. A troca vale para aquela sessão. Ela mantém a meta, as séries e o descanso planejados e mostra o histórico do exercício escolhido.
 
 ## Novidades da versão 3.1.0
 
@@ -326,6 +333,7 @@ python3 tools/gerar_catalogo.py /tmp/catalogo
 
 ## Créditos
 
+- O filtro por equipamento e a escolha de uma alternativa no Repique clássico foram inspirados nos recursos de planejamento do [openGym](https://github.com/DuarteSantos8/openGym#features).
 - Fotos dos exercícios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), em domínio público (Unlicense). Nomes e descrições em português são deste projeto.
 - Leitura de PDF: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), licença Apache 2.0.
 - A interface de treino vem do openGym 1.4.6, de Duarte Santos e colaboradores, sob a licença AGPL-3.0. Dela também ficam 269 exercícios do catálogo do openGym, com os nomes, músculos e instruções em português que o projeto escreveu; os outros 280 são do catálogo do próprio Repique. O nome e o logo do openGym não são cobertos por essa licença e não são usados. As mídias do Gym visual também não fazem parte do app. As adaptações estão em `gym/` e em `tools/prepare_gym.py`. [Código da revisão usada](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb) · [Licença](gym/LICENSE) · [Créditos e avisos](gym/NOTICE.md)

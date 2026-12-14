@@ -258,7 +258,7 @@ private fun Tabs(
                     }
                 }
                 val custom = remember(sessions) { sessions.customExercises() }
-                ExerciseList(model.catalog, custom, selected = null, onToggle = {}, onInfo = { info = it },
+                ExerciseList(model.catalog, custom, selected = null, onSelect = { info = it },
                     modifier = Modifier.weight(1f))
             }
         }

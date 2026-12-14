@@ -168,7 +168,11 @@ fun WorkoutScreen(model: TrainingModel, draft: WorkoutDraft, live: Boolean, sess
                         sessions.previous(exercise, draft)
                     }
                     val records = if (live) completed[index].records(bests[exercise.historyKey()]) else emptyList()
+                    val alternative = remember(live, entry, model.catalog) {
+                        if (live) entry.useAlternative(model.catalog) else null
+                    }
                     ExerciseCard(entry, previous, records, live, model.restFor(exercise), index > 0, index < draft.entries.lastIndex,
+                        alternative = alternative,
                         onChange = { change(draft.copy(entries = draft.entries.replacing(index, it))) },
                         onDone = { model.startRest(model.restFor(exercise), exercise.name) },
                         onRemove = { change(draft.copy(entries = draft.entries.removing(index))) },
@@ -261,6 +265,7 @@ private fun Elapsed(start: Long) {
 @Composable
 private fun ExerciseCard(
     entry: Entry, previous: Entry?, records: List<Record>, live: Boolean, rest: Int, canMoveUp: Boolean, canMoveDown: Boolean,
+    alternative: Entry?,
     onChange: (Entry) -> Unit, onDone: () -> Unit, onRemove: () -> Unit, onMove: (Int) -> Unit,
     onInfo: () -> Unit, onRest: () -> Unit, onVariant: () -> Unit
 ) {
@@ -304,6 +309,9 @@ private fun ExerciseCard(
             }
         }
 
+        if (alternative != null) {
+            TextButton(onClick = { onChange(alternative) }) { Text("Trocar por ${alternative.exercise.name}") }
+        }
         if (records.isNotEmpty()) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.EmojiEvents, null, Modifier.size(18.dp), tint = colors.tertiary)

@@ -39,6 +39,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilledTonalButton
@@ -98,33 +100,39 @@ fun openVideo(context: Context, name: String, link: String = "") {
 }
 
 /**
- * Lista da biblioteca com busca e filtro por grupo muscular. Com [selected] nulo, serve só para consulta;
- * com uma lista, vira seletor de múltiplos exercícios.
+ * Biblioteca com busca e filtros. [selected] ativa a seleção múltipla e [onInfo] acrescenta o atalho de execução.
  */
 @Composable
 fun ExerciseList(
     catalog: Catalog,
     custom: List<Exercise>,
     selected: List<Exercise>?,
-    onToggle: (Exercise) -> Unit,
-    onInfo: (Exercise) -> Unit,
+    onSelect: (Exercise) -> Unit,
+    onInfo: ((Exercise) -> Unit)? = null,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = 16.dp)
+    contentPadding: PaddingValues = PaddingValues(bottom = 16.dp),
+    initialGroup: String? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var group by rememberSaveable { mutableStateOf<String?>(null) }
+    var group by rememberSaveable { mutableStateOf(initialGroup) }
+    var equipment by rememberSaveable { mutableStateOf<String?>(null) }
+    var equipmentMenu by remember { mutableStateOf(false) }
     val mine = "Meus"
-    val results = remember(query, group, custom, catalog) {
+    val results = remember(query, group, equipment, custom, catalog) {
         val words = query.normalized().split(' ').filter { it.isNotEmpty() }
-        val own = if (group == null || group == mine) {
+        val own = if (equipment == null && (group == null || group == mine)) {
             custom.filter { exercise -> words.all { exercise.name.normalized().contains(it) } }
         } else emptyList()
         // em "Meus" entram também os exercícios criados na biblioteca
-        own + catalog.search(query, group.takeIf { it != mine }).filter { group != mine || it.custom }.map { it.toExercise() }
+        own + catalog.search(query, group.takeIf { it != mine }, equipment)
+            .filter { group != mine || it.custom }.map { it.toExercise() }
     }
     val hasOwn = custom.isNotEmpty() || catalog.items.any { it.custom }
-    val canCreate = selected != null && query.trim().length >= 3 &&
-        results.none { it.name.normalized() == query.normalized() }
+    val canCreate = remember(selected != null, query, custom, catalog) {
+        val name = query.normalized()
+        selected != null && query.trim().length >= 3 && custom.none { it.name.normalized() == name } &&
+            catalog.items.none { it.name.normalized() == name }
+    }
 
     Column(modifier) {
         OutlinedTextField(value = query, onValueChange = { query = it.take(60) },
@@ -138,6 +146,20 @@ fun ExerciseList(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                Box {
+                    FilterChip(selected = equipment != null, onClick = { equipmentMenu = true },
+                        label = { Text(equipment ?: "Equipamento") })
+                    DropdownMenu(expanded = equipmentMenu, onDismissRequest = { equipmentMenu = false }) {
+                        DropdownMenuItem(text = { Text("Qualquer equipamento") },
+                            onClick = { equipment = null; equipmentMenu = false })
+                        catalog.equipmentOptions.forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { equipment = option; equipmentMenu = false },
+                                trailingIcon = { if (equipment == option) Icon(Icons.Filled.Check, "Selecionado") })
+                        }
+                    }
+                }
+            }
             item { FilterChip(selected = group == null, onClick = { group = null }, label = { Text("Todos") }) }
             if (hasOwn) item {
                 FilterChip(selected = group == mine, onClick = { group = if (group == mine) null else mine },
@@ -155,11 +177,11 @@ fun ExerciseList(
                     Text("Não está na lista? Crie “${query.trim()}”:", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = {
-                            onToggle(Exercise(name = query.trim(), target = "12", increment = "2,5"))
+                            onSelect(Exercise(name = query.trim(), target = "12", increment = "2,5"))
                             query = ""
                         }) { Text("Criar como força") }
                         FilledTonalButton(onClick = {
-                            onToggle(Exercise(name = query.trim(), cardio = true, unit = "km", sets = "1"))
+                            onSelect(Exercise(name = query.trim(), cardio = true, unit = "km", sets = "1"))
                             query = ""
                         }) { Text("Criar como cardio") }
                     }
@@ -173,7 +195,7 @@ fun ExerciseList(
                 val item = catalog[exercise.ref]
                 val chosen = selected?.any { it.key() == exercise.key() } == true
                 Row(Modifier.fillMaxWidth()
-                    .clickable { if (selected == null) onInfo(exercise) else onToggle(exercise) }
+                    .clickable { onSelect(exercise) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     ExercisePhoto(exercise.ref, exercise.name, Modifier.size(width = 76.dp, height = 54.dp))
@@ -184,8 +206,10 @@ fun ExerciseList(
                             ?: if (exercise.cardio) "Meu exercício · Cardio" else "Meu exercício",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (selected != null) {
+                    if (onInfo != null) {
                         IconButton(onClick = { onInfo(exercise) }) { Icon(Icons.Outlined.Info, "Como fazer ${exercise.name}") }
+                    }
+                    if (selected != null) {
                         Surface(shape = CircleShape, modifier = Modifier.size(28.dp),
                             color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest) {
                             if (chosen) Icon(Icons.Filled.Check, "Selecionado", Modifier.padding(4.dp),
@@ -223,7 +247,7 @@ fun ExercisePicker(model: TrainingModel, custom: List<Exercise>, onAdd: (List<Ex
             }
         ) { padding ->
             ExerciseList(model.catalog, custom, selected,
-                onToggle = { exercise ->
+                onSelect = { exercise ->
                     selected = if (selected.any { it.key() == exercise.key() }) selected.filterNot { it.key() == exercise.key() }
                     else selected + exercise
                 },

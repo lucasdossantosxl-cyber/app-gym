@@ -24,7 +24,9 @@ data class Exercise(
     /** Carga planejada, usada como sugestão enquanto não há registro anterior. */
     val load: String = "",
     /** Variação de um exercício da biblioteca ("unilateral", "pegada neutra"). Tem histórico próprio. */
-    val variant: String = ""
+    val variant: String = "",
+    /** Id na biblioteca da alternativa planejada para este exercício. */
+    val alternativeRef: String = ""
 ) {
     /** Identifica o mesmo exercício entre rotinas e treinos diferentes. */
     fun key() = ref.ifBlank { name.normalized() } + variant.normalized().let { if (it.isEmpty()) "" else "+$it" }
@@ -240,12 +242,14 @@ private fun Exercise.json() = JSONObject()
     .put("id", id).put("name", name).put("cardio", cardio)
     .put("unit", unit).put("sets", sets).put("target", target).put("increment", increment)
     .put("rest", rest).put("ref", ref).put("video", video).put("note", note).put("load", load).put("variant", variant)
+    .apply { if (alternativeRef.isNotEmpty()) put("alternativeRef", alternativeRef) }
 
 // Campos acrescentados depois da versão 1 são opcionais para ler registros antigos.
 private fun JSONObject.exercise() = Exercise(
     getString("id"), getString("name"), getBoolean("cardio"),
     getString("unit"), getString("sets"), getString("target"), optString("increment"),
-    optInt("rest"), optString("ref"), optString("video"), optString("note"), optString("load"), optString("variant")
+    optInt("rest"), optString("ref"), optString("video"), optString("note"), optString("load"), optString("variant"),
+    optString("alternativeRef")
 )
 
 fun List<Exercise>.encodeExercises() = JSONArray(map { it.json() }).toString()
