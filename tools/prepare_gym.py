@@ -17,7 +17,21 @@ OVERLAY = ROOT / "gym"
 # Verified correspondences for common lifts whose Portuguese names differ across the two catalogues.
 KNOWN = {
     "supino-reto": "0025", "supino-inclinado": "0047", "supino-declinado": "0033",
-    "agachamento-livre": "0043", "remada-curvada": "0027", "flexao": "0662",
+    "agachamento": "0043", "remada-curvada": "0027", "flexao": "0662",
+}
+# Repique records the muscle group a lift belongs to, not the muscles it works; openGym's
+# taxonomy needs both, and the body map draws the target.
+GROUP = {
+    "Peito": ("chest", "pectorals"), "Costas": ("back", "lats"), "Ombros": ("shoulders", "delts"),
+    "Bíceps": ("upper arms", "biceps"), "Tríceps": ("upper arms", "triceps"),
+    "Pernas": ("upper legs", "quads"), "Glúteos": ("upper legs", "glutes"),
+    "Panturrilha": ("lower legs", "calves"), "Abdômen": ("waist", "abs"),
+    "Antebraço": ("lower arms", "forearms"), "Cardio": ("cardio", "cardiovascular system"),
+}
+EQUIPMENT = {
+    "Halteres": "dumbbell", "Polia": "cable", "Peso corporal": "body weight", "Barra": "barbell",
+    "Máquina": "leverage machine", "Smith": "smith machine", "Elástico": "resistance band",
+    "Kettlebell": "kettlebell", "Cardio": "body weight",
 }
 PART = {
     "abs": "abs", "quads": "quadriceps", "hamstrings": "hamstring", "pectorals": "chest",
@@ -34,8 +48,8 @@ def normalized(value):
                             if not unicodedata.combining(c)).split())
 
 
-def generated(path):
-    line = next(s for s in path.read_text().splitlines() if s.startswith("export "))
+def generated(path, index=0):
+    line = [s for s in path.read_text().splitlines() if s.startswith("export ")][index]
     return json.loads(ast.literal_eval(line.split("JSON.parse(", 1)[1][:-1]))
 
 
@@ -43,39 +57,122 @@ def save(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
-def stage_media(front):
+def swap(path, old, new, count=1):
+    text = path.read_text()
+    assert text.count(old) == count, (path.name, old[:60], text.count(old))
+    path.write_text(text.replace(old, new))
+
+
+def js_data(path, declaration, data):
+    """Rewrite one of the generated catalogue modules, in the shape its builder emits."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    literal = text.replace("\\", "\\\\").replace("'", "\\'")
+    lines = path.read_text().splitlines()
+    at = next(i for i, s in enumerate(lines) if s.startswith(declaration))
+    lines[at] = f"{declaration}JSON.parse('{literal}')"
+    path.write_text("\n".join(lines) + "\n")
+
+
+def steps_of(how):
+    return [s.strip() for s in re.split(r"(?<=[.:])\s+", how) if s.strip()]
+
+
+def twin_of(item, by_name):
+    """The openGym row describing the same lift, when exactly one of them carries the name."""
+    if item["id"] in KNOWN:
+        return KNOWN[item["id"]]
+    candidates = set()
+    for name in (item["name"], *item.get("aliases", ())):
+        candidates |= by_name.get(normalized(name), set())
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
+def catalogue(front):
+    """The exercise list is Repique's own: its names, photos and instructions, in Portuguese.
+
+    openGym's 5.632 entries are translated by machine and carry no media we may ship, so the
+    list opened on drills and yoga poses with grey body outlines. Of them only the rows the app
+    itself names (ladders, starter plans, substitutions, imports from other apps) stay, after
+    Repique's own.
+    """
     lib = front / "src/lib"
     rows = generated(lib / "exercises-data.js")
     names = generated(front / "src/exercise-names/pt-BR.js")
     assert len({r["id"] for r in rows}) == len(rows) == 5632
+    by_id = {r["id"]: r for r in rows}
+    aliases = generated(lib / "exercises-data.js", 1)
     by_name = defaultdict(set)
-    ids = {r["id"] for r in rows}
     for row in rows:
         for name in (row["n"], names.get(row["id"], "")):
             if name:
                 by_name[normalized(name)].add(row["id"])
-    photos, mapping = {}, {}
+
     pics = front / "public/repique-media"
     pics.mkdir(exist_ok=True)
+    built, photos, mapping, taken = [], {}, {}, set()
     for item in json.loads((ASSETS / "exercises.json").read_text()):
         ref = item["id"]
-        candidates = by_name.get(normalized(item["name"]), set())
-        target = KNOWN.get(ref) or (next(iter(candidates)) if len(candidates) == 1 else None)
-        if not target:
-            continue
-        assert target in ids, ref
-        mapping[ref] = target
-        if item.get("photo", ref) == ref and all((ASSETS / "ex" / f"{ref}_{i}.jpg").is_file() for i in (0, 1)):
+        # Keeping the openGym id of the same lift leaves history recorded before this build intact.
+        twin = twin_of(item, by_name)
+        new_id = twin if twin and twin not in taken else "rq-" + ref
+        taken.add(new_id)
+        mapping[ref] = new_id
+        part, target = GROUP[item["group"]]
+        row = {"id": new_id, "n": item["name"], "bp": part, "eq": EQUIPMENT[item["equipment"]],
+               "tg": target, "mg": target, "sm": [], "cat": "strength", "st": steps_of(item["how"])}
+        if twin:
+            # The muscles openGym's catalogue describes, which Repique's own does not record.
+            source = by_id[twin]
+            row.update(bp=source["bp"], tg=source["tg"], mg=source.get("mg", source["tg"]),
+                       sm=list(source.get("sm", ())))
+            for flag in ("mk", "hd", "ds"):
+                if flag in source:
+                    row[flag] = source[flag]
+        if item["cardio"]:
+            row.update(bp="cardio", cat="cardio")
+            row.pop("mk", None)
+        built.append(row)
+        photo = item.get("photo") or ref
+        if all((ASSETS / "ex" / f"{photo}_{i}.jpg").is_file() for i in (0, 1)):
             for i in (0, 1):
-                shutil.copyfile(ASSETS / "ex" / f"{ref}_{i}.jpg", pics / f"{ref}_{i}.jpg")
-            photos[target] = ref
+                shutil.copyfile(ASSETS / "ex" / f"{photo}_{i}.jpg", pics / f"{photo}_{i}.jpg")
+            photos[new_id] = photo
+    built.sort(key=lambda r: normalized(r["n"]))
+
+    # Rows the app names itself: skill ladders, starter plans, substitutions, imports, the tour.
+    cited = set()
+    for path in sorted((front / "src").rglob("*")):
+        if path.suffix in (".js", ".jsx", ".mjs") and ".test." not in path.name and "locales" not in path.parts:
+            cited |= set(re.findall(r"'(\d{4,5})'", path.read_text()))
+    kept = sorted((by_id[i] for i in cited & set(by_id) - taken), key=lambda r: normalized(names[r["id"]]))
+    final = built + kept
+    ids = {r["id"] for r in final}
+    assert len(ids) == len(final) and len(built) == len(mapping)
+
+    # Portuguese names are written as sentences; CSS title-casing them reads like a shop sign.
+    swap(front / "src/lib/i18n-core.js", "export const SENTENCE_CASE_LANGS = ['ru', 'uk']",
+         "export const SENTENCE_CASE_LANGS = ['ru', 'uk', 'pt', 'pt-BR']")
+    # An English sentence under a Portuguese name reads as a leftover. The steps under "Como fazer"
+    # are in Portuguese for every exercise here, so nothing is lost by dropping the fallback.
+    swap(front / "src/lib/i18n-core.js", "  return (enDescs && enDescs[ex.id]) || ex.desc || ''",
+         "  return (baseLang(lang) === 'en' ? enDescs && enDescs[ex.id] : '') || ex.desc || ''")
+    # The catalogue is in Portuguese; repeating every name in English doubles the length of a row.
+    swap(front / "src/store/useStore.js", "  s.weighIn = false",
+         "  s.enParens = { pt: false, 'pt-BR': false }\n  s.weighIn = false")
+
+    js_data(lib / "exercises-data.js", "export const EXDB=", final)
+    js_data(lib / "exercises-data.js", "export const EXALIAS=",
+            {k: v for k, v in aliases.items() if v in ids and k not in ids})
+    js_data(front / "src/exercise-names/pt-BR.js", "export default ",
+            {r["id"]: r["n"] for r in built} | {r["id"]: names[r["id"]] for r in kept})
     save(lib / "repique-ids.json", mapping)
     save(lib / "repique-photos.json", photos)
+
     # Use the MIT-licensed body outlines for thumbnail targets without a Repique demonstration.
     shapes = json.loads((lib / "body-paths.js").read_text().split("export default ", 1)[1])["male"]
     out = front / "public/repique-muscles"
     out.mkdir(exist_ok=True)
-    for target in sorted({r["tg"] for r in rows}):
+    for target in sorted({r["tg"] for r in final}):
         assert re.fullmatch(r"[a-z -]+", target), target
         part = PART.get(target)
         face = shapes["front"] if part in shapes["front"]["p"] else shapes["back"]
@@ -84,7 +181,7 @@ def stage_media(front):
             for d in paths:
                 ET.SubElement(svg, "path", d=d, fill="#d85647" if muscle == part else "#a6a7aa")
         ET.ElementTree(svg).write(out / (target + ".svg"), encoding="utf-8")
-    print(f"{len(rows)} exercises, {len(mapping)} legacy IDs, {len(photos)} Repique demonstrations")
+    print(f"{len(final)} exercises: {len(built)} from Repique ({len(photos)} with photos), {len(kept)} from openGym")
 
 
 def prepare_android_plugins(front):
@@ -146,12 +243,6 @@ ABOUT = """        Repique · interface do openGym v{__APP_VERSION__}, de Duarte
         <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener"><span>Código-fonte do openGym</span></a><br />
         Fotos dos exercícios: free-exercise-db, em domínio público. As mídias do Gym visual não fazem parte deste app.
 """
-
-
-def swap(path, old, new, count=1):
-    text = path.read_text()
-    assert text.count(old) == count, (path.name, old[:60], text.count(old))
-    path.write_text(text.replace(old, new))
 
 
 def honest(front):
@@ -279,7 +370,7 @@ def prepare(src):
     target.mkdir(parents=True, exist_ok=True)
     for name in ("NOTICE.md", "LICENSE"):
         shutil.copyfile(OVERLAY / name, target / name)
-    stage_media(front)
+    catalogue(front)
     brand(front)
 
 

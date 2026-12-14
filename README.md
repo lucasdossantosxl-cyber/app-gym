@@ -2,11 +2,17 @@
 
 Repique é o diário de treino para Android que antes se chamava **Meu Treino** e **Cadensolo**. O nome vem das batidas rápidas de um tambor e faz referência às repetições de cada série.
 
-Registre musculação e cardio no Android, mesmo em modo avião. A interface de treino usa o openGym 1.4.6 e inclui um catálogo de 5.632 exercícios. Você pode treinar sem conta e guardar rotinas, sessões e medidas no aparelho.
+Registre musculação e cardio no Android, mesmo em modo avião. A interface de treino usa o openGym 1.4.6 com a lista de exercícios do próprio Repique: 549 exercícios em português, 265 deles com foto. Você pode treinar sem conta e guardar rotinas, sessões e medidas no aparelho.
 
 **[Baixar o APK para Android 8.0 ou superior](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk)** · [Ver versões no GitHub](https://github.com/lucasdossantosxl-cyber/app-gym/releases)
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
+
+## Novidades da versão 3.2.0
+
+- **A lista de exercícios é a do Repique.** Os 280 exercícios do catálogo do Repique, com os nomes em português, as fotos e as instruções que já estavam no app. Do openGym ficaram os 269 exercícios que o próprio app usa nas escadas de skills, nos planos prontos, nas substituições e na importação de outros aplicativos. Antes eram 5.632 entradas traduzidas por máquina, ordenadas pelo nome em inglês e quase todas sem imagem.
+- **Nomes em português de verdade.** "Supino reto com barra" no lugar de "Supino Reto Com Barra (Barbell Bench Press)". A lista está em ordem alfabética pelo nome em português.
+- **A importação encontra os exercícios.** Trazer os registros do Repique clássico liga cada exercício ao do catálogo, com foto e músculos. Antes quase todos viravam exercícios avulsos sem imagem.
 
 ## Novidades da versão 3.1.0
 
@@ -19,7 +25,7 @@ O botão baixa o APK assinado da publicação mais recente. [Instruções de ins
 
 O Repique tem duas partes no mesmo APK:
 
-- **Interface de treino**, que abre pelo ícone. Ela é baseada no openGym 1.4.6 e traz o catálogo de 5.632 exercícios, o plano semanal e as estatísticas. Os dados dela ficam no aparelho, em um arquivo próprio.
+- **Interface de treino**, que abre pelo ícone. Ela é baseada no openGym 1.4.6 e traz a lista de exercícios do Repique, o plano semanal e as estatísticas. Os dados dela ficam no aparelho, em um arquivo próprio.
 - **Repique clássico**, em **Configurações → Repique → Abrir Repique clássico**. É o app das versões 2.x e 3.0, com a conta, a cópia na nuvem, o perfil público e a importação de fichas.
 
 Na primeira abertura depois de atualizar, a interface de treino copia as rotinas, os treinos e as medidas do clássico. Nada é apagado do clássico. Para copiar de novo, use **Configurações → Repique → Importar registros do clássico**.
@@ -322,5 +328,5 @@ python3 tools/gerar_catalogo.py /tmp/catalogo
 
 - Fotos dos exercícios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), em domínio público (Unlicense). Nomes e descrições em português são deste projeto.
 - Leitura de PDF: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), licença Apache 2.0.
-- A interface de treino e o catálogo textual vêm do openGym 1.4.6, de Duarte Santos e colaboradores, sob a licença AGPL-3.0. O nome e o logo do openGym não são cobertos por essa licença e não são usados. As mídias do Gym visual também não fazem parte do app. As adaptações estão em `gym/` e em `tools/prepare_gym.py`. [Código da revisão usada](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb) · [Licença](gym/LICENSE) · [Créditos e avisos](gym/NOTICE.md)
+- A interface de treino vem do openGym 1.4.6, de Duarte Santos e colaboradores, sob a licença AGPL-3.0. Dela também ficam 269 exercícios do catálogo do openGym, com os nomes, músculos e instruções em português que o projeto escreveu; os outros 280 são do catálogo do próprio Repique. O nome e o logo do openGym não são cobertos por essa licença e não são usados. As mídias do Gym visual também não fazem parte do app. As adaptações estão em `gym/` e em `tools/prepare_gym.py`. [Código da revisão usada](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb) · [Licença](gym/LICENSE) · [Créditos e avisos](gym/NOTICE.md)
 - Outras ideias de interface vieram de [Workeeper](https://github.com/stslex/Workeeper), [Ember](https://github.com/lukr-99/workout-tracker) e [Eina](https://github.com/Gnottero/Eina). Nenhum código desses projetos foi copiado.
