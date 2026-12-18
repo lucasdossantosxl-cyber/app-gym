@@ -8,6 +8,17 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
+## Novidades da versão 3.5.1
+
+- **O aviso de versão nova volta a chegar.** O Android só deixa o app notificar depois de a pessoa
+  permitir, e quem pedia essa permissão era a interface antiga — quem veio direto para a interface
+  nova nunca era perguntado, e o aviso de atualização desistia calado. Agora a interface nova pede a
+  permissão nos dois momentos em que atualizar está na cabeça de quem usa: quando o aviso de versão
+  nova aparece na tela inicial e quando se toca em "Procurar atualizações".
+- **A procura por versão nova acontece ao abrir o app.** Antes era só uma vez por dia, começando seis
+  horas depois — com a economia de bateria do Android no meio, quem abria o app por pouco tempo podia
+  nunca ser avisado. A verificação diária continua; agora há também uma assim que o app abre.
+
 ## Novidades da versão 3.5.0
 
 - **Importar um treino escrito.** Em **Plano → ⋯ → Importar treino** dá para colar a ficha como ela veio — do WhatsApp, do bloco de notas, de uma planilha — ou escolher um arquivo `.txt`, `.md`, `.csv`, um PDF, um JSON de outro aplicativo ou ler um QR code. O app entende linhas como `Supino reto 4x10 60kg`, liga cada nome ao exercício do catálogo e mostra o que entendeu antes de salvar. O que ele não conhece entra como exercício seu, com o nome que estava escrito. Tudo é lido no próprio aparelho: nada é enviado para lugar nenhum.

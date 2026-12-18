@@ -645,6 +645,25 @@ def updates(front):
     package.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
+def avisos(front):
+    """A interface pede a permissão de notificação, sem a qual o aviso de versão nova nunca aparece.
+
+    Quem avisa é um trabalho em segundo plano (Updates.kt) e trabalho nenhum tem tela para pedir
+    permissão. Pedimos nos dois momentos em que atualizar está na cabeça de quem usa: quando o
+    aviso de versão nova aparece na tela inicial e quando a pessoa toca em "Procurar atualizações".
+    """
+    shutil.copyfile(OVERLAY / "lib-avisos.js", front / "src/lib/avisos.js")
+    swap(front / "src/components/WhatsNew.jsx",
+         "    useUI.getState().toast(said, { action: t('Update'), onAction: goAbout, ms: 8000 })",
+         "    useUI.getState().toast(said, { action: t('Update'), onAction: goAbout, ms: 8000 })\n"
+         "    // o próximo aviso chega sem o app estar aberto, se o sistema deixar\n"
+         "    import('../lib/avisos.js').then(m => m.pedirAvisos())")
+    swap(front / "src/views/Settings.jsx",
+         "      if (!info.hasUpdate) { toast(t('You have the latest version.')); forgetDownloadedUpdate() }",
+         "      if (!info.hasUpdate) { toast(t('You have the latest version.')); forgetDownloadedUpdate() }\n"
+         "      import('../lib/avisos.js').then(m => m.pedirAvisos())")
+
+
 def prepare(src):
     front = src / "frontend"
     prepare_android_plugins(front)
@@ -666,6 +685,7 @@ def prepare(src):
     importar(front)
     nomes(front)
     updates(front)
+    avisos(front)
     styles(front)
 
 

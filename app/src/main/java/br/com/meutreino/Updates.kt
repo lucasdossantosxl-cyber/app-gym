@@ -11,7 +11,9 @@ import android.os.Build
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -34,6 +36,7 @@ object Updates {
     private const val CHANNEL = "atualizacoes"
     private const val NOTIFICATION_ID = 3
     private const val WORK = "aviso-de-atualizacao"
+    private const val WORK_NOW = "aviso-de-atualizacao-agora"
     private const val PREFS = "atualizacoes"
 
     /**
@@ -111,13 +114,24 @@ object Updates {
         }
     }
 
-    /** Liga ou desliga a verificação diária em segundo plano, feita só quando há internet. */
+    /**
+     * Liga ou desliga a verificação em segundo plano, feita só quando há internet.
+     *
+     * São duas: uma agora, ao abrir o app, e outra diária. A diária sozinha demorava demais — ela
+     * só começa seis horas depois e o Android ainda a adia em economia de bateria, então quem abria
+     * o app todo dia por pouco tempo podia nunca ser avisado de uma versão nova.
+     */
     fun schedule(context: Context, enabled: Boolean) {
         val work = WorkManager.getInstance(context)
         if (!enabled) {
             work.cancelUniqueWork(WORK)
+            work.cancelUniqueWork(WORK_NOW)
             return
         }
+        work.enqueueUniqueWork(WORK_NOW, ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<UpdateWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build())
         val request = PeriodicWorkRequestBuilder<UpdateWorker>(1, TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInitialDelay(6, TimeUnit.HOURS)
