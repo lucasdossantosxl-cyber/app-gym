@@ -1,0 +1,58 @@
+/* Estilos das telas que o Repique acrescenta à interface do openGym. Este arquivo é somado ao
+   fim de src/index.css por tools/prepare_gym.py, então vale para o app todo. */
+
+/* ---------------------------------------- check-in pelo benefício (GymPass.jsx) -- */
+.gp-card{padding:14px;margin-bottom:16px}
+.gp-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.gp-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-3);flex:none}
+.gp-rows{display:flex;flex-direction:column;gap:8px}
+.gp-btn{
+  display:flex;align-items:center;gap:10px;width:100%;padding:12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface-2);
+  color:inherit;font:inherit;text-align:start;cursor:pointer;
+}
+.gp-btn:active{background:var(--surface-3)}
+.gp-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.gp-nome{font-weight:600}
+
+/* ------------------------------------------- montar o peso por anilhas (Anilhas.jsx) -- */
+.an-total{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:4px 0 14px}
+.an-total b{font-size:34px;line-height:1}
+.an-barra{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.an-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.an-anilha{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface-2);
+  color:inherit;font:inherit;cursor:pointer;
+}
+.an-anilha b{font-size:17px}
+.an-anilha .an-qtd{font-size:12px;opacity:.7}
+.an-anilha.on{border-color:var(--acc);background:color-mix(in srgb, var(--acc) 12%, var(--surface-2))}
+.an-lado{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:10px 0}
+.an-disco{display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;color:#10140f}
+
+/* --------------------------------------------- importar de um texto (TextoImport.jsx) -- */
+.ti-area{
+  width:100%;min-height:180px;padding:12px;border-radius:14px;resize:vertical;
+  border:1px solid var(--line);background:var(--surface-2);color:inherit;font:inherit;line-height:1.5;
+}
+.ti-fontes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.ti-previa{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.ti-rot{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface-2)}
+.ti-rot h4{margin:0 0 6px;font-size:15px}
+.ti-ex{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.ti-ex .ti-sets{opacity:.7;font-variant-numeric:tabular-nums}
+.ti-nao{color:var(--orange)}
+.ti-aviso{margin-top:10px;font-size:13px;line-height:1.5;opacity:.8}
+
+/* ------------------------------------------------ a primeira tela (MobileOnboarding.jsx) -- */
+.intro-pts{display:flex;flex-direction:column;gap:12px;margin:0 0 28px;text-align:start}
+.intro-pt{display:flex;align-items:flex-start;gap:12px}
+.intro-pt b{display:block;font-size:15px}
+.intro-pt span{display:block;font-size:13px;line-height:1.45;opacity:.7}
+.intro-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--surface-3);flex:none;color:var(--acc)}
+
+/* A linha de anilhas abre a montagem do peso (Anilhas.jsx). */
+.plateline-btn{cursor:pointer}
+.plateline-btn:active{opacity:.7}
+.plateline-ic{margin-inline-start:auto;opacity:.6}

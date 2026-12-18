@@ -87,6 +87,36 @@ def twin_of(item, by_name):
     return next(iter(candidates)) if len(candidates) == 1 else None
 
 
+# Que músculo cada exercício do Repique realmente trabalha. A lista do Repique guarda só o grupo
+# ("Pernas"), e o parceiro achado no openGym às vezes descreve outro movimento, então um dia de
+# posterior aparecia como quadríceps e a terra aparecia como dorsal. A primeira regra cujo padrão
+# bate com o nome (sem acento, em minúsculas) manda: (padrão, parte do corpo, alvo, apoios).
+MUSCLES = [
+    (r"panturrilha|gemeo", "lower legs", "calves", []),
+    (r"caminhada do fazendeiro|farmer", "lower arms", "forearms", ["traps", "core"]),
+    (r"escalador|mountain climber", "waist", "abs", ["hip flexors", "cardiovascular system"]),
+    (r"encolhimento", "back", "traps", ["upper back"]),
+    (r"pullover", "back", "lats", ["pectorals", "triceps"]),
+    (r"crucifixo inverso|voador inverso|abertura com elastico|remada alta|face pull", "shoulders", "delts", ["upper back", "traps"]),
+    (r"flexora|stiff|romeno|bom dia|good morning|posterior de coxa", "upper legs", "hamstrings", ["glutes", "spine"]),
+    (r"terra sumo", "upper legs", "glutes", ["quads", "hamstrings", "spine"]),
+    (r"levantamento terra", "back", "spine", ["glutes", "hamstrings", "traps"]),
+    (r"aducao|adutor", "upper legs", "adductors", []),
+    (r"abducao|abdutor|caminhada lateral", "upper legs", "abductors", ["glutes"]),
+    (r"gluteo|elevacao pelvica|ponte|coice|pull through|kettlebell swing", "upper legs", "glutes", ["hamstrings"]),
+    (r"agachamento|afundo|leg press|extensora|passada|avanco|bulgaro|hack|sissy", "upper legs", "quads", ["glutes", "hamstrings"]),
+]
+
+
+def muscles(row):
+    """A primeira regra que reconhece o nome corrige a parte do corpo e o músculo alvo."""
+    name = normalized(row["n"])
+    for pattern, part, target, support in MUSCLES:
+        if re.search(pattern, name):
+            row.update(bp=part, tg=target, mg=target, sm=[m for m in support if m != target])
+            return
+
+
 def catalogue(front):
     """The exercise list is Repique's own: its names, photos and instructions, in Portuguese.
 
@@ -128,6 +158,7 @@ def catalogue(front):
             for flag in ("mk", "hd", "ds"):
                 if flag in source:
                     row[flag] = source[flag]
+        muscles(row)
         if item["cardio"]:
             row.update(bp="cardio", cat="cardio")
             row.pop("mk", None)
@@ -224,10 +255,19 @@ SPLASH_ICON = """<?xml version="1.0" encoding="utf-8"?>
 """
 # The name outside paths, addresses and identifiers: "Documents/openGym" and repository links stay.
 NAME = re.compile(r"(?<![A-Za-z0-9_/.@-])openGym(?![A-Za-z0-9_/]|\.[A-Za-z]|-[<0-9])")
-INTRO = """      <div className="muted" style={{ marginBottom: 34 }}>Seu diário de treino. Rotinas, séries e evolução ficam neste aparelho, sem conta e sem internet.</div>
+INTRO = """      <div className="muted" style={{ marginBottom: 20, lineHeight: 1.5 }}>Seu diário de treino, do jeito simples:
+        monte a semana, registre as séries e veja a evolução.</div>
+      <div className="intro-pts">
+        <div className="intro-pt"><span className="intro-ic"><Icon name="dumbbell" /></span>
+          <div><b>Exercícios em português</b><span>Com foto, músculo trabalhado e o passo a passo.</span></div></div>
+        <div className="intro-pt"><span className="intro-ic"><Icon name="calendar" /></span>
+          <div><b>A semana do seu jeito</b><span>Rotinas em dias fixos ou em rodízio, com descanso.</span></div></div>
+        <div className="intro-pt"><span className="intro-ic"><Icon name="lock" /></span>
+          <div><b>Tudo neste aparelho</b><span>Sem conta, sem anúncios e sem internet.</span></div></div>
+      </div>
       <Button variant="primary" onClick={() => chooseLocalMode()}>Começar</Button>
-      <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
-        Faça uma cópia de segurança de vez em quando em Configurações, Dados e backup.
+      <div className="dim small" style={{ marginTop: 22, lineHeight: 1.5 }}>
+        Já treina em outro app? Depois é só importar em Configurações, Dados e backup.
       </div>
 """
 ICON = """<?xml version="1.0" encoding="utf-8"?>
@@ -254,9 +294,12 @@ def honest(front):
     end = text.index("      </div>", start)
     assert "Gym visual" in text[start:end]
     settings.write_text(text[:start] + ABOUT + text[end:])
-    # Donations go to the author of the interface, so the section says so.
-    swap(settings, """title={t('Support Repique')} footer={play ? undefined : t('Repique is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.')}""",
-         """title="Apoiar o openGym" footer="A interface de treino do Repique vem do openGym, de Duarte Santos. Estes links apoiam o projeto original.\"""")
+    # Pedir café e nota na loja é do outro projeto, não deste: a seção inteira sai do aplicativo.
+    # O crédito ao openGym fica onde a licença pede: na tela Sobre, no README e no NOTICE.
+    text = settings.read_text()
+    text, gone = re.subn(r"      \{/\* Support: the project's own donation pages.*?\n      </Section>\n", "", text, flags=re.S)
+    assert gone == 1
+    settings.write_text(text)
     # The release notes are the other project's.
     text = settings.read_text()
     text, rows = re.subn(r"      <Section>\n        <Row icon=\"sparkles\"[^\n]*\n          onClick=\{\(\) => openWhatsNew\(\)\} />\n      </Section>\n", "", text)
@@ -302,7 +345,10 @@ def brand(front):
     end = text.index(last, start) + len(last)
     text = text[:start] + INTRO + text[end:]
     assert text.count("    <LanguageChip />\n") == 1
-    intro.write_text(text.replace("    <LanguageChip />\n", ""))
+    text = text.replace("    <LanguageChip />\n", "")
+    text = text.replace("import BrandLogo from '../components/BrandLogo.jsx'",
+                        "import BrandLogo from '../components/BrandLogo.jsx'\nimport Icon from '../components/Icon.jsx'")
+    intro.write_text(text)
     store = front / "src/store/useStore.js"
     text = store.read_text()
     fallback = "  } catch (e) { /* ignore */ }\n  return 'en'\n}"
@@ -321,10 +367,6 @@ def brand(front):
     assert "boot-in" in html
     page.write_text(html)
 
-    gift = front / "src/seasonal/christmas.jsx"
-    text, gifts = re.subn(r'<img src="app-icons/christmas\.png"[^>]*/>', '<span className="xm-gift-img" />', gift.read_text())
-    assert gifts == 1
-    gift.write_text(text)
     for old in [*(front / "public/app-icons").glob("*.png"), front / "public/icon-180.png", front / "public/icon-512.png"]:
         old.unlink(missing_ok=True)
 
@@ -354,6 +396,177 @@ def brand(front):
     text, removed = re.subn(r'[ \t]*<activity-alias\s+android:name="\.Icon(?!Default")\w+".*?</activity-alias>\n', "", text, flags=re.S)
     assert removed >= 7 and text.count('android:name=".Icon') == 1, removed
     manifest.write_text(text.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"'))
+
+
+VERAO = """  {
+    id: 'verao', title: 'Verão', icon: 'sun', tint: 'var(--orange)',
+    from: [12, 1], to: [2, 28],
+    colors: 'orange', colorsTitle: 'Cores de verão', colorsNote: 'Um laranja de fim de tarde enquanto o verão aparece. A sua cor volta depois.',
+    workoutTitle: 'Também durante o treino', workoutNote: 'Um sol no canto do cabeçalho e melancias na tela de fim. Nunca nas suas séries.',
+    during: 'Sol, coqueiro, ondas e uma melancia escondida, de dezembro a fevereiro. Nunca nas suas séries.',
+    back: 'Volta em dezembro, junto com o calor.',
+  },
+"""
+
+
+def seasons(front):
+    """O tema de dezembro é o Verão, não o Natal: nada de neve, trenó ou calendário do Advento.
+
+    O calendário do Advento (lib/advent.js) e as telas que levam a ele perguntam primeiro por
+    available('christmas'); sem esse tema na lista, todas respondem que não e nada disso aparece.
+    O capítulo do Natal nunca é buscado, então sai do pacote junto com a sua arte.
+    """
+    chunk = front / "src/seasonal"
+    shutil.copyfile(OVERLAY / "seasonal-verao.jsx", chunk / "verao.jsx")
+    shutil.copyfile(OVERLAY / "seasonal-verao.css", chunk / "verao.css")
+    for name in ("christmas.jsx", "christmas.css", "christmas.test.jsx",
+                 "advent-doors.js", "advent-doors.test.js", "snow-globe.js", "snow-globe.test.js"):
+        (chunk / name).unlink(missing_ok=True)
+
+    themes = front / "src/lib/seasonal.js"
+    text = themes.read_text()
+    start = text.index("  {\n    id: 'christmas'")
+    end = text.index("  },\n", start) + len("  },\n")
+    themes.write_text(text[:start] + VERAO + text[end:])
+
+    swap(front / "src/components/Seasonal.jsx", "  christmas: () => import('../seasonal/christmas.jsx'),",
+         "  verao: () => import('../seasonal/verao.jsx'),")
+    # A busca das configurações procurava o Natal e o Advento; agora procura o verão.
+    pages = front / "src/views/settings-pages.js"
+    swap(pages, "const SEASON_KW = { christmas: 'christmas xmas advent calendar snow santa december' }",
+         "const SEASON_KW = { verao: 'verao verão summer sol praia melancia dezembro janeiro fevereiro' }")
+    text = pages.read_text()
+    text, rows = re.subn(r"  \{ page: 'themes', title: '(?:Christmas|Festive colors)'[^\n]*\n", "", text)
+    assert rows == 2, rows
+    pages.write_text(text)
+    # A linha do calendário do Advento sai das configurações com o tema que a abria.
+    settings = front / "src/views/Settings.jsx"
+    text = settings.read_text()
+    text, cut = re.subn(r"      \{/\* Christmas: the advent calendar[^\n]*\n      \{activeSeason\(S\) === 'christmas'.*?</Section>\}\n",
+                        "", text, flags=re.S)
+    assert cut == 1
+    settings.write_text(text)
+
+
+# As palavras que o Repique diz de outro jeito. A chave é a frase em inglês do openGym; o valor,
+# o que aparece na tela em português do Brasil.
+WORDS = {
+    # "Horário" (herdado do português europeu) soa como hora do dia; o que a aba mostra são os dias.
+    'Schedule': 'Dias',
+    'Schedule says when, Routines says what. Build your own or grab a starter plan.':
+        'Dias diz quando, Rotinas diz o quê. Crie as suas ou pegue um plano inicial.',
+    'Tap Schedule to put it on a day.': 'Toque em Dias para colocar a rotina num dia.',
+    # O check-in agora começa pelo aplicativo do benefício (components/GymPass.jsx).
+    'Your membership codes on Home, and NFC stickers that start a workout.':
+        'Wellhub, TotalPass e a carteirinha da academia no Início, e adesivos NFC que começam um treino.',
+    # A engrenagem falava do aparelho; quem abre quer ver a sua conta.
+    'This phone': 'Meu usuário',
+    'All data stays on this phone': 'Seus treinos ficam neste aparelho, sem conta e sem internet',
+}
+
+
+def wording(front):
+    """Palavras do Repique no lugar das herdadas do português europeu."""
+    locale = front / "src/locales/pt-BR.js"
+    text = locale.read_text()
+    tail = "\nexport default { ...pt, ...PT_BR_OVERRIDES }"
+    assert text.count(tail) == 1
+    lines = "".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n"
+                    for k, v in WORDS.items())
+    locale.write_text(text.replace(tail, "\nconst REPIQUE = {\n" + lines + "}\n" + tail[:-2] + ", ...REPIQUE }"))
+
+
+def checkin(front):
+    """O check-in do Repique começa pelo aplicativo do benefício; a carteirinha fica logo abaixo."""
+    shutil.copyfile(OVERLAY / "GymPass.jsx", front / "src/components/GymPass.jsx")
+    view = front / "src/views/CheckIn.jsx"
+    swap(view, "import Icon from '../components/Icon.jsx'",
+         "import Icon from '../components/Icon.jsx'\nimport GymPass from '../components/GymPass.jsx'")
+    swap(view, """        <div className="sub">{cards.length ? t('Show this at the gym') : t('Add your gym card')}</div>
+      </div>
+    </div>
+""", """        <div className="sub">{cards.length ? t('Show this at the gym') : 'Wellhub, TotalPass ou a carteirinha'}</div>
+      </div>
+    </div>
+
+    <GymPass />
+""")
+    swap(view, "      {t('Import a photo of your membership card or scan it with the camera. No extra app needed at the gym, just open this screen.')}",
+         "      Treina com cartão da academia? Escaneie a carteirinha ou importe uma foto dela, e ela fica aqui.")
+
+
+def styles(front):
+    """As telas que o Repique acrescenta trazem o seu próprio CSS, somado ao da interface."""
+    css = front / "src/index.css"
+    css.write_text(css.read_text() + "\n" + (OVERLAY / "repique.css").read_text())
+
+
+def anilhas(front):
+    """Montar o peso tocando nas anilhas, pela linha de anilhas embaixo da série."""
+    shutil.copyfile(OVERLAY / "Anilhas.jsx", front / "src/components/Anilhas.jsx")
+    workout = front / "src/views/Workout.jsx"
+    swap(workout, "import CardioEffortChip from '../components/CardioEffortChip.jsx'",
+         "import CardioEffortChip from '../components/CardioEffortChip.jsx'\nimport { anilhasSheet } from '../components/Anilhas.jsx'")
+    # A linha vira um botão: ela já fala de anilhas, então é por ela que se monta o peso.
+    swap(workout, """    return <div className="plateline">
+      <Icon name="plate" />
+      <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(L.missing) + ' ' + S.unit)}</span></>}</span>
+      {moves.length > 0 && <span className="moves">{moves.join(' ')}</span>}
+    </div>""",
+         """    const linha = Number(key)
+    const montar = Number.isInteger(linha) && String(linha) === key
+      ? () => anilhasSheet({
+        kind: loadKind, base, unit: S.unit, inv: inventoryFor(S), weight: entry.sets[linha]?.w || 0,
+        onPick: peso => onField(linha, 'w', peso),
+      })
+      : null
+    return <div className={'plateline' + (montar ? ' plateline-btn' : '')} role={montar ? 'button' : undefined}
+      tabIndex={montar ? 0 : undefined} onClick={montar || undefined}
+      onKeyDown={montar ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); montar() } } : undefined}>
+      <Icon name="plate" />
+      <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(L.missing) + ' ' + S.unit)}</span></>}</span>
+      {moves.length > 0 && <span className="moves">{moves.join(' ')}</span>}
+      {montar && <Icon name="calculator" className="plateline-ic" />}
+    </div>""")
+
+
+def importar(front):
+    """Importar treino escrito: texto colado, .txt, .md, .csv, PDF, JSON de outro app ou QR code."""
+    shutil.copyfile(OVERLAY / "ImportarTexto.jsx", front / "src/components/ImportarTexto.jsx")
+    shutil.copyfile(OVERLAY / "lib-texto-plano.js", front / "src/lib/texto-plano.js")
+    shutil.copyfile(OVERLAY / "lib-texto-plano.test.js", front / "src/lib/texto-plano.test.js")
+    shutil.copyfile(OVERLAY / "lib-pdf-texto.js", front / "src/lib/pdf-texto.js")
+    # O casador que veio do openGym jogava fora letras com acento ("tríceps" virava "tr ceps"),
+    # o que estraga qualquer importação em português, inclusive as planilhas de outros aplicativos.
+    swap(front / "src/lib/import-csv.js", r"""  let k = String(name || '').toLowerCase()
+    .replace(/[()[\]]/g, ' ')""",
+         r"""  let k = String(name || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[()[\]]/g, ' ')""")
+    plan = front / "src/views/Plan.jsx"
+    swap(plan, "import EmptyState from '../components/EmptyState.jsx'",
+         "import EmptyState from '../components/EmptyState.jsx'\nimport { importarTextoSheet } from '../components/ImportarTexto.jsx'")
+    # O arquivo de plano continua entrando: a mesma tela o reconhece e segue pelo caminho de sempre.
+    swap(plan, """        { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },""",
+         """        { icon: 'download', label: 'Importar treino', sub: 'Texto colado, arquivo do app, .md, .csv, PDF ou JSON de outro aplicativo.', onClick: importarTextoSheet },""")
+
+
+def nomes(front):
+    """Duas rotinas com o mesmo nome ficam iguais em toda lista: a próxima nasce numerada."""
+    shutil.copyfile(OVERLAY / "lib-nomes.js", front / "src/lib/repique-nomes.js")
+    plan = front / "src/views/Plan.jsx"
+    swap(plan, "import { isFavRoutine } from '../lib/routine-favs.js'",
+         "import { isFavRoutine } from '../lib/routine-favs.js'\nimport { nomeLivre } from '../lib/repique-nomes.js'")
+    swap(plan, """  const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
+  update(s => { s.routines.push(r) })""",
+         """  const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
+  update(s => { r.name = nomeLivre(s.routines, r.name); s.routines.push(r) })""")
+    sheets = front / "src/sheets.jsx"
+    swap(sheets, "import { plateSizesFor,", "import { nomeLivre } from './lib/repique-nomes.js'\nimport { plateSizesFor,")
+    swap(sheets, """      const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [{ id: ex.id, ...cfg }] }
+      update(s => { s.routines.push(r) })""",
+         """      const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [{ id: ex.id, ...cfg }] }
+      update(s => { r.name = nomeLivre(s.routines, r.name); s.routines.push(r) })""")
 
 
 def version_name():
@@ -446,7 +659,14 @@ def prepare(src):
         shutil.copyfile(OVERLAY / name, target / name)
     catalogue(front)
     brand(front)
+    seasons(front)
+    wording(front)
+    checkin(front)
+    anilhas(front)
+    importar(front)
+    nomes(front)
     updates(front)
+    styles(front)
 
 
 if __name__ == "__main__":

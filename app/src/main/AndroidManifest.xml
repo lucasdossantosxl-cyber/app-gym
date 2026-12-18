@@ -17,6 +17,21 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
+    <!-- Do Android 11 em diante, só se enxerga o que está declarado aqui. O check-in abre
+         o Wellhub ou o TotalPass se estiverem instalados, e a Play Store se não estiverem. -->
+    <queries>
+        <package android:name="com.gympass"/>
+        <package android:name="com.totalpassmobile"/>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="market"/>
+        </intent>
+    </queries>
+
     <application
         android:name=".RepiqueApplication"
         android:label="@string/app_name"
