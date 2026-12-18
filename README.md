@@ -8,6 +8,16 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
+## Novidades da versão 3.5.2
+
+- **A abertura do app.** A marca agora cresce e o ponto dá um toque na tela de abertura do sistema,
+  em vez de ficar parada esperando. A tela do sistema e a do app passaram a ser a mesma imagem, no
+  mesmo preto do aplicativo — antes eram três quase-pretos diferentes no primeiro segundo e a marca
+  renascia na passagem de uma para a outra.
+- **Sem espera inventada.** A tela de abertura segurava o app até o fim de uma repetição do halter
+  do openGym, uma animação que o Repique não tem: com tudo pronto, ficava até 1,25 s parado. Agora
+  ela sai assim que o app pode desenhar.
+
 ## Novidades da versão 3.5.1
 
 - **O aviso de versão nova volta a chegar.** O Android só deixa o app notificar depois de a pessoa
