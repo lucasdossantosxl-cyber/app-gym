@@ -9,6 +9,8 @@
         para voltarem depois de reinstalar o app ou trocar de celular.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Baixar a versão nova dentro do app e entregá-la ao instalador do sistema. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>

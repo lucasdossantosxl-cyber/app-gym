@@ -22,8 +22,6 @@ export default function RepiqueSettings() {
     finally { setBusy(false) }
   }
   return <Section title="Repique">
-    <Row icon="folder" title="Abrir Repique clássico" subtitle="Conta, arquivos e ferramentas da versão anterior" accessory="chevron"
-      onClick={() => classic.openClassic().catch(() => setMessage('Não foi possível abrir a versão clássica.'))} />
     <Row icon="download" title="Importar registros do clássico" subtitle={busy ? 'Importando…' : 'Adicionar rotinas, treinos e medidas deste aparelho'} onClick={importAgain} />
     {message && <div className="sub" role="status">{message}</div>}
   </Section>

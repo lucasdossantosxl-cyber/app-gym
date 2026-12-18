@@ -8,6 +8,18 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
+## Novidades da versão 3.4.0
+
+- **O aviso de versão nova está na interface de treino.** Em **Configurações → Sobre e atualizações** o app mostra a versão instalada, procura uma publicação mais recente e baixa o APK por dentro do app: o arquivo é conferido pela checksum antes de o instalador do Android abrir. Antes isso só existia no Repique clássico, que deixou de ter porta de entrada.
+- **Um aviso na tela inicial.** Quando há versão nova, o app diz isso na tela de início, com o botão **Atualizar** que leva direto à tela de baixar.
+- **A busca diária continua valendo.** O app pergunta ao GitHub uma vez por dia, em segundo plano, e avisa por notificação quando sai uma versão. Para desligar, segure a notificação e desative o canal **Atualizações do app** nas configurações do Android.
+- **A versão mostrada é a do Repique.** A tela Sobre dizia a versão do openGym (1.4.6). Agora diz a do Repique e credita o openGym à parte.
+- **Saiu a opção de abrir o Repique clássico.** A interface antiga não é mais aberta pelo app. Os registros dela continuam no aparelho e podem ser trazidos em **Configurações → Repique → Importar registros do clássico**. A conta, a cópia na nuvem e o perfil público viviam só nessa interface e, por enquanto, ficam fora de alcance.
+
+| Aviso na tela inicial | Sobre e atualizações |
+|---|---|
+| ![Tela de início com o aviso de que há uma versão nova](docs/nova-aviso-versao.jpg) | ![Versão instalada e o botão de baixar a versão nova](docs/nova-atualizacao.jpg) |
+
 ## Novidades da versão 3.3.0
 
 - **A lista de exercícios é a do Repique.** Os 280 exercícios do catálogo do Repique, com os nomes em português, as fotos e as instruções que já estavam no app. Do openGym ficaram os 269 exercícios que o próprio app usa nas escadas de skills, nos planos prontos, nas substituições e na importação de outros aplicativos. Antes eram 5.632 entradas traduzidas por máquina, ordenadas pelo nome em inglês e quase todas sem imagem.
@@ -16,7 +28,7 @@ O botão baixa o APK assinado da publicação mais recente. [Instruções de ins
 
 ## Novidades da versão 3.2.0 no Repique clássico
 
-Abra **Configurações → Repique → Abrir Repique clássico** para usar os novos recursos.
+Esses recursos são do Repique clássico. Desde a versão 3.4.0 essa interface não é mais aberta pelo app.
 
 - **Filtrar por equipamento.** Na biblioteca ou ao adicionar um exercício à rotina, toque em **Equipamento**. Combine **Halteres** com o grupo **Peito** e digite “supino” para encontrar uma opção. **Qualquer equipamento** limpa esse filtro.
 - **Planejar uma alternativa.** Ao editar a rotina, toque em um exercício e em **Escolher exercício alternativo**. Se o aparelho estiver ocupado no dia do treino, toque em **Trocar por…** antes de registrar a primeira série. A troca vale para aquela sessão. Ela mantém a meta, as séries e o descanso planejados e mostra o histórico do exercício escolhido.
@@ -33,7 +45,7 @@ Abra **Configurações → Repique → Abrir Repique clássico** para usar os no
 O Repique tem duas partes no mesmo APK:
 
 - **Interface de treino**, que abre pelo ícone. Ela é baseada no openGym 1.4.6 e traz a lista de exercícios do Repique, o plano semanal e as estatísticas. Os dados dela ficam no aparelho, em um arquivo próprio.
-- **Repique clássico**, em **Configurações → Repique → Abrir Repique clássico**. É o app das versões 2.x e 3.0, com a conta, a cópia na nuvem, o perfil público e a importação de fichas.
+- **Repique clássico**, o app das versões 2.x e 3.0, com a conta, a cópia na nuvem, o perfil público e a importação de fichas. Desde a versão 3.4.0 ele não tem mais porta de entrada: continua instalado, guardando os registros antigos para a importação, e ainda recebe fichas compartilhadas de outros apps.
 
 Na primeira abertura depois de atualizar, a interface de treino copia as rotinas, os treinos e as medidas do clássico. Nada é apagado do clássico. Para copiar de novo, use **Configurações → Repique → Importar registros do clássico**.
 
@@ -81,7 +93,7 @@ Atualizar da 2.x mantém rotinas, histórico e conta. O formato dos dados é o m
 
 ### Atualizar
 
-Se você já usa o Repique 2.x ou 3.x, abra o APK e toque em **Atualizar**. Instale por cima da versão anterior para conservar os registros no aparelho. Desde a versão 2.5.0, o Repique clássico também oferece o botão **Baixar APK** em **Treinar → ⋮ → Backup e atualização**.
+Se você já usa o Repique 2.x ou 3.x, abra o APK e toque em **Atualizar**. Instale por cima da versão anterior para conservar os registros no aparelho. Desde a versão 3.4.0, o próprio app baixa e instala a versão nova em **Configurações → Sobre e atualizações**.
 
 Nas versões anteriores, a notificação pode baixar o arquivo com o nome `meu-treino.apk`. Ele contém o mesmo app assinado da publicação.
 
@@ -93,7 +105,7 @@ Nas versões anteriores, a notificação pode baixar o arquivo com o nome `meu-t
 
 Para ver a versão instalada, abra **⋮ > Backup e atualização** na aba Treinar. Da 2.2 em diante ela também aparece no fim da aba Perfil.
 
-Depois que o novo APK é publicado, o aviso pode aparecer com o nome antigo do app. A partir da 2.2, o app consulta a página de publicações deste repositório no GitHub uma vez por dia e sempre que é aberto. A consulta não envia nenhum dado seu. Para desligar o aviso ou procurar na hora, abra **⋮ > Backup e atualização**.
+Depois que o novo APK é publicado, o aviso pode aparecer com o nome antigo do app. A partir da 2.2, o app consulta a página de publicações deste repositório no GitHub uma vez por dia e sempre que é aberto. A consulta não envia nenhum dado seu. Na versão 3.4.0 em diante, a busca manual fica em **Configurações → Sobre e atualizações**, e o aviso diário se desliga pelo canal **Atualizações do app** nas notificações do Android.
 
 Da versão 2.0 em diante o app é assinado com uma chave de release própria, e por isso cada versão nova instala por cima da anterior. A 1.x era assinada com outra chave, e o Android não deixa instalar por cima.
 

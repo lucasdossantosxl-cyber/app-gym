@@ -238,7 +238,8 @@ ICON = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
-ABOUT = """        Repique · interface do openGym v{__APP_VERSION__}, de Duarte Santos e colaboradores · {t('free & open source (AGPL v3)')}<br />
+ABOUT = """        Repique v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
+        Interface de treino do openGym 1.4.6, de Duarte Santos e colaboradores<br />
         <a href="https://github.com/lucasdossantosxl-cyber/app-gym" target="_blank" rel="noopener"><span>Código-fonte do Repique</span></a><br />
         <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener"><span>Código-fonte do openGym</span></a><br />
         Fotos dos exercícios: free-exercise-db, em domínio público. As mídias do Gym visual não fazem parte deste app.
@@ -283,17 +284,14 @@ def brand(front):
             continue
         text = path.read_text()
         changed = NAME.sub("Repique", text).replace(" · opengym.ch", "")
-        changed = changed.replace("Repique · Repique v", "Repique · interface openGym v")
+        changed = changed.replace("Repique · Repique v{__APP_VERSION__}", "Repique v{__APP_VERSION__} · interface do openGym 1.4.6")
         if changed != text:
             path.write_text(changed)
     # The launcher icons of the other brand are not offered, and its release notes are not ours.
     (front / "src/components/AppIconRow.jsx").write_text("export default function AppIconRow() { return null }\n")
     notes = front / "src/lib/whats-new.js"
-    text = notes.read_text()
-    for name in ("takeWhatsNew(S, version, store = storage()) {", "takeUpdateNudge(latest, current, now = Date.now(), store = storage()) {"):
-        assert name in text, name
-        text = text.replace(name, name + "\n  return false", 1)
-    notes.write_text(text)
+    name = "takeWhatsNew(S, version, store = storage()) {"
+    swap(notes, name, name + "\n  return false")
 
     honest(front)
     # Repique fala português e funciona no aparelho: a abertura não oferece o servidor do outro projeto.
@@ -358,6 +356,82 @@ def brand(front):
     manifest.write_text(text.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"'))
 
 
+def version_name():
+    """A versão que o Android grava no APK. A interface mostra a mesma, não a do openGym."""
+    return re.search(r'versionName = "([^"]+)"', (ROOT / "app/build.gradle.kts").read_text()).group(1)
+
+
+UPDATE_HELPERS = """
+// O Repique publica cada versão com a etiqueta "android-<execução>-<tentativa>" e grava no APK o
+// código "execução + 100" (app/src/main/java/br/com/meutreino/Updates.kt). É esse número, e não um
+// semver, que diz se a publicação do GitHub é mais nova do que o aplicativo instalado.
+export const buildOf = tag => {
+  const found = /^android-(\\d{1,7})-\\d+$/.exec(String(tag || '').trim())
+  return found ? Number(found[1]) + 100 : null
+}
+/** O nome da versão como a publicação a chama ("Repique 3.4.0"), só para mostrar na tela. */
+export const versionNameOf = release => (/(\\d+\\.\\d+\\.\\d+)/.exec(String(release?.name || '')) || [])[1] || null
+/** O código da versão instalada, perguntado ao Android (RepiquePlugin). Sem resposta, nada é oferecido. */
+export const RELEASE_BUILD = { n: 0 }
+export async function installedBuild() {
+  if (!MOBILE) return Infinity
+  try {
+    const { registerPlugin } = await import('@capacitor/core')
+    const info = await registerPlugin('Repique').appInfo()
+    return Number(info?.versionCode) || Infinity
+  } catch { return Infinity }
+}
+"""
+
+
+def updates(front):
+    """O aviso de versão nova é do Repique: publicação, etiqueta e versão instalada são as deste app."""
+    update = front / "src/lib/update.js"
+    swap(update, "env.VITE_UPDATE_REPO || 'DuarteSantos8/openGym'",
+         "env.VITE_UPDATE_REPO || 'lucasdossantosxl-cyber/app-gym'")
+    swap(update, "export const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`",
+         "export const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`\n" + UPDATE_HELPERS)
+    swap(update, """  const latestVersion = String(latest.tag_name || '').replace(/^v/, '')
+  if (!latestVersion) return { hasUpdate: false, latestVersion: __APP_VERSION__, apkUrl: null, hashUrl: null }
+  const hasUpdate = compareSemver(latestVersion, __APP_VERSION__) > 0""",
+         """  const build = buildOf(latest.tag_name)
+  const latestVersion = versionNameOf(latest) || ''
+  if (!build) return { hasUpdate: false, latestVersion: __APP_VERSION__, apkUrl: null, hashUrl: null }
+  const hasUpdate = build > (await installedBuild())
+  if (hasUpdate) RELEASE_BUILD.n = build""")
+    # O aviso na tela inicial não depende do nome da publicação: sem ele, diz só que há versão nova.
+    swap(front / "src/lib/whats-new.js", "  if (!v || compareSemver(v, base(current)) <= 0) return false",
+         "  if (!v) return false   // quem chama já comparou as versões (lib/update.js)")
+    swap(front / "src/components/WhatsNew.jsx",
+         "    if (!info?.hasUpdate || !takeUpdateNudge(info.latestVersion, __APP_VERSION__)) return\n"
+         "    useUI.getState().toast(t('Repique {0} is out', info.latestVersion), { action: t('Update'), onAction: goAbout, ms: 8000 })",
+         "    const { RELEASE_BUILD } = await import('../lib/update.js')\n"
+         "    if (!info?.hasUpdate || !takeUpdateNudge(info.latestVersion || 'b' + RELEASE_BUILD.n, __APP_VERSION__)) return\n"
+         "    const said = info.latestVersion ? t('Repique {0} is out', info.latestVersion) : 'Há uma versão nova do Repique'\n"
+         "    useUI.getState().toast(said, { action: t('Update'), onAction: goAbout, ms: 8000 })")
+    # Uma publicação sem o nome da versão no título ainda atualiza: a tela só não mostra o número.
+    settings = front / "src/views/Settings.jsx"
+    swap(settings, "t('Update to Repique v{0}', updateInfo.latestVersion)",
+         "(updateInfo.latestVersion ? t('Update to Repique v{0}', updateInfo.latestVersion) : 'Baixar a versão nova')")
+    swap(settings, "      const version = updateInfo.latestVersion",
+         "      const version = updateInfo.latestVersion ? 'Repique v' + updateInfo.latestVersion : 'a versão nova'")
+    # A publicação traz o mesmo APK com dois nomes (meu-treino.apk é o nome antigo): baixa o do Repique.
+    swap(update, "  const apk = assets.find(a => /\\.apk$/i.test(a.name)",
+         "  const apk = assets.find(a => a.name === 'repique.apk') || assets.find(a => /\\.apk$/i.test(a.name)")
+    # Este APK se atualiza sozinho, como o do openGym: o canal tem outro nome, a capacidade é a mesma.
+    swap(front / "src/lib/channel.js", "  return (await getChannel()) === 'sideload'",
+         "  return ['sideload', 'repique'].includes(await getChannel())")
+    swap(front / "src/views/Settings.jsx", "      const own = channel === 'sideload'",
+         "      const own = channel === 'sideload' || channel === 'repique'")
+    swap(front / "src/components/WhatsNew.jsx", "    if (await getChannel() !== 'sideload') return",
+         "    if (!['sideload', 'repique'].includes(await getChannel())) return")
+    # A versão que a interface mostra é a do Repique, a mesma que o APK grava.
+    package = front / "package.json"
+    data = json.loads(package.read_text())
+    data["version"] = version_name()
+    package.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
 def prepare(src):
     front = src / "frontend"
     prepare_android_plugins(front)
@@ -372,6 +446,7 @@ def prepare(src):
         shutil.copyfile(OVERLAY / name, target / name)
     catalogue(front)
     brand(front)
+    updates(front)
 
 
 if __name__ == "__main__":
