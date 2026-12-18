@@ -1,20 +1,50 @@
 package br.com.meutreino.bridge;
 
+import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
+import android.os.Build;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONObject;
 
-@CapacitorPlugin(name = "Repique")
+@CapacitorPlugin(
+    name = "Repique",
+    permissions = {
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = RepiquePlugin.AVISOS)
+    })
 public class RepiquePlugin extends Plugin {
+    static final String AVISOS = "avisos";
+
     public interface Source {
         JSONObject trainingSnapshot() throws Exception;
+    }
+
+    /**
+     * Pede a permissão de notificação, para que o aviso de versão nova (Updates.kt) possa aparecer.
+     * Quem avisa é um trabalho em segundo plano, sem tela: a permissão tem de ser pedida aqui.
+     * Responde com `granted`: se o app pode notificar depois da resposta do usuário.
+     */
+    @PluginMethod
+    public void ensureNotifications(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState(AVISOS) == PermissionState.GRANTED) {
+            call.resolve(new JSObject().put("granted", true));
+            return;
+        }
+        requestPermissionForAlias(AVISOS, call, "respostaDosAvisos");
+    }
+
+    @PermissionCallback
+    private void respostaDosAvisos(PluginCall call) {
+        call.resolve(new JSObject().put("granted", getPermissionState(AVISOS) == PermissionState.GRANTED));
     }
 
     @PluginMethod
