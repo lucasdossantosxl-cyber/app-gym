@@ -1,6 +1,6 @@
 package br.com.meutreino.bridge;
 
-import android.content.Intent;
+import android.content.pm.PackageInfo;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -24,10 +24,17 @@ public class RepiquePlugin extends Plugin {
         }
     }
 
+    /** Qual versão do Repique está instalada. A interface compara com a publicada no GitHub. */
     @PluginMethod
-    public void openClassic(PluginCall call) {
-        Intent intent = new Intent().setClassName(getContext(), "br.com.meutreino.MainActivity");
-        getActivity().startActivity(intent);
-        call.resolve();
+    public void appInfo(PluginCall call) {
+        try {
+            PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            JSObject out = new JSObject();
+            out.put("versionCode", (int) info.getLongVersionCode());
+            out.put("versionName", info.versionName);
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Não foi possível ler a versão instalada.", e);
+        }
     }
 }
