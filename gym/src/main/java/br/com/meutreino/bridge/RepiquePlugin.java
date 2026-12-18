@@ -1,6 +1,9 @@
 package br.com.meutreino.bridge;
 
+import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -36,5 +39,62 @@ public class RepiquePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Não foi possível ler a versão instalada.", e);
         }
+    }
+
+    /**
+     * Abre outro aplicativo do aparelho — o Wellhub ou o TotalPass, para o check-in deles.
+     * `packages` são os nomes de pacote a tentar, em ordem; o primeiro instalado ganha. Sem nenhum
+     * instalado, abre a página dele na Play Store e, se nem ela existir, o site em `web`.
+     * Responde com `opened`: "app", "store" ou "web".
+     */
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        JSArray names = call.getArray("packages");
+        try {
+            for (Object name : names == null ? new java.util.ArrayList<>() : names.toList()) {
+                Intent go = getContext().getPackageManager().getLaunchIntentForPackage(String.valueOf(name));
+                if (go != null) {
+                    go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(go);
+                    call.resolve(new JSObject().put("opened", "app"));
+                    return;
+                }
+            }
+            String first = names != null && names.length() > 0 ? names.getString(0) : null;
+            if (first != null && open(Uri.parse("market://details?id=" + first))) {
+                call.resolve(new JSObject().put("opened", "store"));
+                return;
+            }
+            String web = call.getString("web");
+            if (web != null && open(Uri.parse(web))) {
+                call.resolve(new JSObject().put("opened", "web"));
+                return;
+            }
+            call.reject("Não foi possível abrir o aplicativo.");
+        } catch (Exception e) {
+            call.reject("Não foi possível abrir o aplicativo.", e);
+        }
+    }
+
+    /** Quais dos pacotes perguntados estão neste aparelho. Só enxerga os declarados em <queries>. */
+    @PluginMethod
+    public void installedApps(PluginCall call) {
+        JSArray names = call.getArray("packages");
+        JSArray found = new JSArray();
+        try {
+            for (Object name : names == null ? new java.util.ArrayList<>() : names.toList()) {
+                if (getContext().getPackageManager().getLaunchIntentForPackage(String.valueOf(name)) != null) {
+                    found.put(String.valueOf(name));
+                }
+            }
+        } catch (Exception e) { /* um aparelho que não deixa perguntar responde lista vazia */ }
+        call.resolve(new JSObject().put("packages", found));
+    }
+
+    private boolean open(Uri uri) {
+        Intent go = new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (go.resolveActivity(getContext().getPackageManager()) == null) return false;
+        getContext().startActivity(go);
+        return true;
     }
 }

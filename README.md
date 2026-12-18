@@ -8,6 +8,26 @@ Registre musculação e cardio no Android, mesmo em modo avião. A interface de 
 
 O botão baixa o APK assinado da publicação mais recente. [Instruções de instalação e atualização](#baixar-e-instalar) · [SHA-256 do APK](https://github.com/lucasdossantosxl-cyber/app-gym/releases/latest/download/repique.apk.sha256)
 
+## Novidades da versão 3.5.0
+
+- **Importar um treino escrito.** Em **Plano → ⋯ → Importar treino** dá para colar a ficha como ela veio — do WhatsApp, do bloco de notas, de uma planilha — ou escolher um arquivo `.txt`, `.md`, `.csv`, um PDF, um JSON de outro aplicativo ou ler um QR code. O app entende linhas como `Supino reto 4x10 60kg`, liga cada nome ao exercício do catálogo e mostra o que entendeu antes de salvar. O que ele não conhece entra como exercício seu, com o nome que estava escrito. Tudo é lido no próprio aparelho: nada é enviado para lugar nenhum.
+- **Montar o peso por anilhas.** Na série, a linha de anilhas virou botão: toque nela, escolha as anilhas de um lado e o app soma a barra e põe o peso na série.
+- **Check-in pelo Wellhub e pelo TotalPass.** A tela de check-in abre o aplicativo do benefício direto (ou a loja, se ele não estiver instalado). A carteirinha da academia continua logo abaixo, para quem usa cartão.
+- **Tema de verão no lugar do de Natal.** De dezembro a fevereiro: sol, coqueiro, ondas e uma melancia escondida. O calendário do Advento e a neve saíram, e o pacote do tema ficou oito vezes menor.
+- **Músculos certos no catálogo.** Mesa flexora, cadeira flexora, stiff e terra romeno apareciam como quadríceps; o levantamento terra, como dorsal. O mapa do corpo e as estatísticas agora mostram o músculo que o exercício realmente trabalha.
+- **A primeira tela explica o app.** Em vez de um parágrafo, três linhas sobre o que ele faz, com um lembrete de que dá para importar o treino de outro aplicativo.
+- **Duas rotinas não nascem com o mesmo nome.** A segunda "Nova rotina" vira "Nova rotina 2", então as listas de começar o treino param de parecer repetidas.
+- **Palavras mais claras.** A aba do plano virou **Dias** (era "Horário"), e as configurações abrem em **Meu usuário**.
+- **Saiu o pedido de apoio ao openGym.** O crédito ao projeto, que a licença AGPL exige, continua na tela **Sobre** e neste repositório.
+
+| Importar um treino escrito | Montar por anilhas |
+|---|---|
+| ![Tela de importar com o treino colado e a prévia do que foi entendido](docs/importar-texto.jpg) | ![Anilhas escolhidas de um lado somando 100 kg](docs/anilhas.jpg) |
+
+| Check-in pelo benefício | Tema de verão |
+|---|---|
+| ![Tela de check-in com Wellhub e TotalPass](docs/checkin-beneficio.jpg) | ![Tela de início com o sol e o coqueiro do tema de verão](docs/verao-inicio.jpg) |
+
 ## Novidades da versão 3.4.0
 
 - **O aviso de versão nova está na interface de treino.** Em **Configurações → Sobre e atualizações** o app mostra a versão instalada, procura uma publicação mais recente e baixa o APK por dentro do app: o arquivo é conferido pela checksum antes de o instalador do Android abrir. Antes isso só existia no Repique clássico, que deixou de ter porta de entrada.

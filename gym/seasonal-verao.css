@@ -1,0 +1,100 @@
+/* Verão (seasonal/verao.jsx). Carregado só enquanto o tema aparece, e preso a
+   html[data-season="verao"], então desligar o tema no meio da sessão não deixa nada para trás.
+   Só transform e opacity; toda animação roda um número fixo de vezes e para. */
+
+:root[data-season="verao"]{
+  --vr-sol:#ffc44d;
+  --vr-sol-2:#ff8a3d;
+  --vr-folha:rgba(142, 214, 140, .34);
+  --vr-onda:rgba(90, 190, 220, .40);
+  --vr-ave:rgba(235, 240, 245, .55);
+  --vr-casca:#2f7d46;
+  --vr-branco:#eafbe8;
+  --vr-polpa:#ef4d5e;
+  --vr-semente:#2a1a14;
+}
+:root[data-season="verao"][data-theme="light"]{
+  --vr-sol:#f5a623;
+  --vr-sol-2:#ef6c22;
+  --vr-folha:rgba(28, 120, 60, .26);
+  --vr-onda:rgba(20, 120, 160, .32);
+  --vr-ave:rgba(60, 60, 67, .40);
+}
+
+/* ------------------------------------------------------------- o sol -- */
+[data-season="verao"] .vr-canto{position:absolute;pointer-events:none;line-height:0}
+[data-season="verao"] :is(.card, .sect-b):has(> .vr-canto){position:relative}
+[data-season="verao"] .hdr:has(> .vr-canto-sol){position:relative}
+[data-season="verao"] .hdr:has(> .vr-canto-sol) > :not(.vr-canto){position:relative;z-index:1}
+
+.vr-solsvg{display:block;fill:var(--vr-sol);stroke:var(--vr-sol-2);stroke-width:2;stroke-linecap:round}
+.vr-solsvg .vr-raios{stroke:var(--vr-sol);opacity:.75;transform-box:fill-box;transform-origin:50% 50%;animation:vr-gira 60s linear infinite}
+.vr-solsvg .vr-disco{stroke:none}
+
+[data-season="verao"] .vr-canto-sol{right:92px;top:-2px;z-index:0;opacity:.8}
+[data-season="verao"] .vr-sol-hdr{width:46px;height:46px;animation:vr-sobe 1.1s ease-out both}
+[data-season="verao"] .vr-canto-tr{right:6px;top:6px;opacity:.45}
+[data-season="verao"] .vr-sol-card{width:34px;height:34px}
+[data-season="verao"] .vr-canto-wk{right:0;top:0;opacity:.32}
+[data-season="verao"] .vr-sol-wk{width:26px;height:26px}
+[dir="rtl"][data-season="verao"] :is(.vr-canto-sol,.vr-canto-tr,.vr-canto-wk){right:auto;left:0}
+
+/* ---------------------------------------------------------- o coqueiro -- */
+.vr-folhasvg{display:block;fill:var(--vr-folha);stroke:none}
+.vr-folhasvg .vr-tronco{fill:none;stroke:var(--vr-folha);stroke-width:2.4;stroke-linecap:round}
+[data-season="verao"] .vr-canto-br{right:0;bottom:0;opacity:.9}
+[data-season="verao"] .vr-folha-br{width:72px;height:54px;transform-origin:100% 0;animation:vr-brisa 7s ease-in-out infinite}
+[data-season="verao"] .vr-folha-p{width:54px;height:40px}
+[dir="rtl"][data-season="verao"] .vr-canto-br{right:auto;left:0}
+[dir="rtl"][data-season="verao"] .vr-folha-br{transform:scaleX(-1);transform-origin:0 0}
+
+/* ------------------------------------------------------------- as ondas -- */
+.vr-ondasvg{display:block;width:110px;height:22px;fill:none;stroke:var(--vr-onda);stroke-width:1.6;stroke-linecap:round}
+.vr-ondasvg .vr-onda-b{opacity:.55}
+[data-season="verao"] .vr-canto-onda{right:8px;bottom:6px;opacity:.8;animation:vr-mare 9s ease-in-out infinite}
+[data-season="verao"] .vr-canto-bl{left:0;bottom:0;opacity:.7;animation:vr-mare 11s ease-in-out infinite}
+[data-season="verao"] .vr-onda-bl{width:96px}
+
+/* ------------------------------------------------------------ a melancia -- */
+.vr-melanciasvg{display:block;width:100%;height:100%}
+.vr-melanciasvg .vr-casca{fill:var(--vr-casca)}
+.vr-melanciasvg .vr-branco{fill:var(--vr-branco)}
+.vr-melanciasvg .vr-polpa{fill:var(--vr-polpa)}
+.vr-melanciasvg .vr-sementes{fill:var(--vr-semente)}
+
+[data-season="verao"] .vr-peek{position:absolute;right:10px;bottom:-2px;width:46px;height:29px;pointer-events:none}
+[data-season="verao"] :is(.card,.sect-b):has(> .vr-peek){position:relative;overflow:hidden}
+[data-season="verao"] .vr-ml{display:block;width:46px;height:29px;transform:translateY(42%)}
+[data-season="verao"] .vr-mlbtn{padding:0;border:0;background:none;pointer-events:auto;cursor:pointer}
+[data-season="verao"] .vr-hop{animation:vr-pula .5s ease-out 1}
+[dir="rtl"][data-season="verao"] .vr-peek{right:auto;left:10px}
+
+[data-season="verao"] .vr-festa{position:absolute;inset:auto 0 0;display:flex;justify-content:center;gap:54px;pointer-events:none}
+[data-season="verao"] .vr-festa .vr-ml{animation:vr-pula 1.4s ease-in-out 3}
+[data-season="verao"] .vr-ml-r{animation-delay:.2s;transform:translateY(42%) scaleX(-1)}
+
+/* ------------------------------------------------------------ as gaivotas -- */
+[data-season="verao"] .vr-ceu{position:fixed;inset:0 0 auto;height:30vh;overflow:hidden;pointer-events:none;z-index:0}
+[data-season="verao"] .vr-gaivota{position:absolute;display:block;width:34px;height:12px;opacity:0;animation:vr-voa 13s ease-in-out 1 both}
+[data-season="verao"] .vr-g0{top:12%}
+[data-season="verao"] .vr-g1{top:19%;width:24px;height:9px;animation-delay:1.4s;animation-duration:15s}
+.vr-gaivotasvg{display:block;width:100%;height:100%;fill:none;stroke:var(--vr-ave);stroke-width:1.6;stroke-linecap:round;animation:vr-bate .9s ease-in-out 16 alternate}
+
+@keyframes vr-gira{to{transform:rotate(360deg)}}
+@keyframes vr-sobe{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes vr-brisa{0%,100%{transform:rotate(0)}50%{transform:rotate(-3.5deg)}}
+@keyframes vr-mare{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}
+@keyframes vr-pula{0%,100%{transform:translateY(42%)}45%{transform:translateY(16%)}}
+@keyframes vr-voa{
+  0%{transform:translate3d(-12vw,0,0);opacity:0}
+  8%{opacity:.8}
+  50%{transform:translate3d(50vw,-14px,0)}
+  92%{opacity:.8}
+  100%{transform:translate3d(112vw,6px,0);opacity:0}
+}
+@keyframes vr-bate{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+
+@media (prefers-reduced-motion: reduce){
+  [data-season="verao"] :is(.vr-raios,.vr-folha-br,.vr-canto-onda,.vr-canto-bl,.vr-ceu,.vr-hop,.vr-festa .vr-ml){animation:none}
+  [data-season="verao"] .vr-sol-hdr{animation:none}
+}
