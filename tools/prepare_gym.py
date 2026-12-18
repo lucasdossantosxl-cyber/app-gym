@@ -249,9 +249,58 @@ SPLASH = """<?xml version="1.0" encoding="utf-8"?>
     <item android:drawable="@drawable/repique_mark" android:gravity="center" android:width="132dp" android:height="132dp"/>
 </layer-list>
 """
-# The system splash masks its icon with a circle: keep the dot of the mark inside it.
+# A marca na tela de abertura do sistema. O recorte circular do Android come as bordas, por isso o
+# grupo "moldura" já entra encolhido; "marca" cresce ao abrir e o "ponto" dá um toque, uma vez só.
+# A animação acaba exatamente na marca parada que a tela web mostra em seguida, então, mesmo cortada
+# no meio por uma abertura rápida, nunca aparece um desenho pela metade.
 SPLASH_ICON = """<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/repique_mark" android:inset="14%"/>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <group android:name="moldura" android:pivotX="54" android:pivotY="54"
+                android:scaleX="0.72" android:scaleY="0.72">
+                <group android:name="marca" android:pivotX="54" android:pivotY="54">
+                    <path android:pathData="M38,75 V34 H55 A11.5,11.5 0 0 1 55,57 H38"
+                        android:strokeColor="#C6F25A" android:strokeWidth="10"
+                        android:strokeLineCap="round" android:strokeLineJoin="round" />
+                    <path android:pathData="M52,58 L67,75"
+                        android:strokeColor="#C6F25A" android:strokeWidth="10"
+                        android:strokeLineCap="round" />
+                    <group android:name="ponto" android:pivotX="81.5" android:pivotY="31">
+                        <path android:pathData="M76,25.5 a5.5,5.5 0 1 1 0,11 a5.5,5.5 0 1 1 0,-11 z"
+                            android:fillColor="#FFFFFF" />
+                    </group>
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="marca">
+        <aapt:attr name="android:animation">
+            <set xmlns:android="http://schemas.android.com/apk/res/android">
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0.84"
+                    android:valueTo="1" android:duration="300" android:interpolator="@android:interpolator/decelerate_quint" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.84"
+                    android:valueTo="1" android:duration="300" android:interpolator="@android:interpolator/decelerate_quint" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="ponto">
+        <aapt:attr name="android:animation">
+            <set xmlns:android="http://schemas.android.com/apk/res/android">
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="1" android:valueTo="1.35"
+                    android:startOffset="300" android:duration="140" android:interpolator="@android:interpolator/decelerate_cubic" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="1.35"
+                    android:startOffset="300" android:duration="140" android:interpolator="@android:interpolator/decelerate_cubic" />
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="1.35" android:valueTo="1"
+                    android:startOffset="440" android:duration="220" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="1.35" android:valueTo="1"
+                    android:startOffset="440" android:duration="220" android:interpolator="@android:interpolator/overshoot" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
 """
 # The name outside paths, addresses and identifiers: "Documents/openGym" and repository links stay.
 NAME = re.compile(r"(?<![A-Za-z0-9_/.@-])openGym(?![A-Za-z0-9_/]|\.[A-Za-z]|-[<0-9])")
@@ -361,10 +410,11 @@ def brand(front):
     assert boots == 1
     html = html.replace("<title>openGym</title>", "<title>Repique</title>")
     html = html.replace('"apple-mobile-web-app-title" content="openGym"', '"apple-mobile-web-app-title" content="Repique"')
-    html = html.replace("#boot svg{width:112px;", "#boot svg{width:96px;animation:boot-in .3s ease-out both;")
+    html = html.replace("#boot svg{width:112px;", "#boot svg{width:96px;")
+    # A tela do sistema já mostra a marca inteira: aqui ela só respira, sem nascer outra vez.
     html = html.replace("@keyframes boot-rep{50%{transform:translateY(-26px)}}",
-                        "@keyframes boot-rep{50%{opacity:.6}}@keyframes boot-in{from{opacity:0;transform:scale(.86)}}")
-    assert "boot-in" in html
+                        "@keyframes boot-rep{50%{opacity:.62;transform:scale(.965)}}")
+    assert "boot-rep{50%{opacity:.62" in html
     page.write_text(html)
 
     for old in [*(front / "public/app-icons").glob("*.png"), front / "public/icon-180.png", front / "public/icon-512.png"]:
@@ -377,12 +427,13 @@ def brand(front):
     shutil.copyfile(ROOT / "app/src/main/res/drawable/ic_logo.xml", res / "drawable/repique_mark.xml")
     (res / "drawable/splash.xml").write_text(SPLASH)
     (res / "values/repique.xml").write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="repique_splash">#0B0D0C</color><color name="repique_lime">#C6F25A</color></resources>\n')
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="repique_splash">#000000</color><color name="repique_lime">#C6F25A</color></resources>\n')
     styles = res / "values/styles.xml"
     text = styles.read_text()
     assert "#FF0C0E12" in text
     styles.write_text(text.replace('<item name="windowSplashScreenBackground">#FF0C0E12</item>',
         '<item name="windowSplashScreenBackground">@color/repique_splash</item>\n'
+        '        <item name="windowSplashScreenAnimationDuration">660</item>\n'
         '        <item name="windowSplashScreenAnimatedIcon">@drawable/repique_splash_icon</item>'))
     (res / "drawable/repique_splash_icon.xml").write_text(SPLASH_ICON)
 
@@ -664,6 +715,49 @@ def avisos(front):
          "      import('../lib/avisos.js').then(m => m.pedirAvisos())")
 
 
+def abertura(front):
+    """A abertura do app: um preto só, a marca que não pisca e nenhuma espera inventada.
+
+    Eram três quase-pretos no primeiro segundo (a tela do sistema, a tela web e o app), a marca
+    renascia na passagem de uma para a outra e, pior, lib/boot.js segurava tudo até o fim de uma
+    repetição do halter do openGym — uma animação que o Repique não tem. Com o app já pronto, isso
+    custava até 1,25 s de tela parada em toda abertura.
+    """
+    page = front / "index.html"
+    swap(page, "background:#0c0e12;transition:opacity .22s ease-out}",
+         "background:#000;transition:opacity .24s ease-out,transform .24s ease-out}")
+    # A saída dá um passo à frente, como quem entra, em vez de simplesmente sumir.
+    swap(page, "#boot.out{opacity:0;pointer-events:none}",
+         "#boot.out{opacity:0;transform:scale(1.045);pointer-events:none}")
+    swap(page, "#boot .db{animation:boot-rep 1.25s ease-in-out .75s infinite}",
+         "#boot .db{animation:boot-rep 1.9s ease-in-out .3s infinite}")
+
+    # A cor de fundo da própria WebView: o quarto quase-preto do primeiro segundo.
+    config = front / "capacitor.config.json"
+    data = json.loads(config.read_text())
+    data["backgroundColor"] = "#000000"
+    data["plugins"]["SplashScreen"]["backgroundColor"] = "#000000"
+    config.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+    boot = front / "src/lib/boot.js"
+    swap(boot, """// Never mid-move: the logo first finishes building (about 0.7 s), and once the bar is going up
+// and down it leaves when the bar is back on the floor, not halfway through a rep.
+const BUILT_MS = 700, REP_DELAY_MS = 750, REP_MS = 1250
+
+export function bootWait(t, reduced) {
+  if (reduced || !Number.isFinite(t)) return 0
+  if (t < REP_DELAY_MS) return Math.max(0, BUILT_MS - t)
+  return (REP_MS - ((t - REP_DELAY_MS) % REP_MS)) % REP_MS
+}""",
+         """// A marca do Repique chega montada da tela do sistema e aqui só respira: não há construção
+// para terminar nem repetição para alinhar, então a tela sai assim que o app pode desenhar.
+// Os argumentos continuam porque quem chama mede a animação antes de perguntar.
+export function bootWait(_t, _reduced) {
+  return 0
+}""")
+    shutil.copyfile(OVERLAY / "lib-boot.test.js", boot.parent / "boot.test.js")
+
+
 def prepare(src):
     front = src / "frontend"
     prepare_android_plugins(front)
@@ -686,6 +780,7 @@ def prepare(src):
     nomes(front)
     updates(front)
     avisos(front)
+    abertura(front)
     styles(front)
 
 

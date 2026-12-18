@@ -19,7 +19,7 @@ cd "$src/frontend"
 npm ci --no-audit --no-fund
 python3 "$root/tools/prepare_gym.py" "$src"
 # A leitura de treino escrito é do Repique: o build para se ela quebrar.
-npx --no-install vitest run src/lib/texto-plano.test.js
+npx --no-install vitest run src/lib/texto-plano.test.js src/lib/boot.test.js
 VITE_MOBILE=1 npm run build
 npx --no-install cap sync android
 test -s android/app/src/main/assets/public/index.html
